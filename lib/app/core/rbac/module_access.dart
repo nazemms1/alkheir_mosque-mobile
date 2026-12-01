@@ -11,73 +11,30 @@ abstract final class ModuleAccess {
   static bool canViewReports(AuthToken t) =>
       t.hasPermission(Permissions.reportsView);
 
-  // ─── المالية ───────────────────────────────────────────────────────────────
-  static bool canViewCashBoxes(AuthToken t) => _any(t, const [
-        Permissions.financeCashBoxView,
-      ]);
-
+  // ─── المالية: عرض فقط + طلبات السحب والإضافة ───────────────────────────────
   static bool canViewFinanceSummary(AuthToken t) => _any(t, const [
         Permissions.financeReportsView,
         Permissions.financeCashBoxView,
       ]);
 
-  static bool canAdjustCash(AuthToken t) =>
-      t.hasPermission(Permissions.financeCashBoxAdjust);
-
-  static bool canTransferCash(AuthToken t) =>
-      t.hasPermission(Permissions.financeCashBoxTransfer);
+  /// السجل والتحويلات.
+  static bool canViewLedger(AuthToken t) =>
+      t.hasPermission(Permissions.financeCashBoxView);
 
   static bool canViewExchanges(AuthToken t) =>
       t.hasPermission(Permissions.financeExchangeView);
 
-  static bool canCreateExchange(AuthToken t) =>
-      t.hasPermission(Permissions.financeExchangeCreate);
+  static bool canViewPullRequests(AuthToken t) =>
+      t.hasPermission(Permissions.financePullRequestsView);
 
-  static bool canViewFinanceRequests(AuthToken t) => _any(t, const [
-        Permissions.financePullRequestsView,
-        Permissions.financeExpenseRequestsView,
-        Permissions.financeRevenueRequestsView,
-      ]);
+  static bool canViewRevenueRequests(AuthToken t) =>
+      t.hasPermission(Permissions.financeRevenueRequestsView);
 
   static bool canViewFinance(AuthToken t) =>
       canViewFinanceSummary(t) ||
       canViewExchanges(t) ||
-      canViewFinanceRequests(t);
-
-  // ─── الأنشطة والفواتير والمدفوعات ─────────────────────────────────────────
-  static bool canViewActivities(AuthToken t) =>
-      t.hasPermission(Permissions.activitiesView);
-
-  static bool canViewActivityFinance(AuthToken t) => _any(t, const [
-        Permissions.activitiesFinanceView,
-        Permissions.activitiesRegistrationsManage,
-        Permissions.activitiesPaymentsManage,
-        Permissions.activitiesExpensesManage,
-      ]);
-
-  static bool canManageRegistrations(AuthToken t) =>
-      t.hasPermission(Permissions.activitiesRegistrationsManage);
-
-  static bool canManageActivityPayments(AuthToken t) =>
-      t.hasPermission(Permissions.activitiesPaymentsManage);
-
-  static bool canManageActivityExpenses(AuthToken t) =>
-      t.hasPermission(Permissions.activitiesExpensesManage);
-
-  static bool canViewInvoices(AuthToken t) =>
-      t.hasPermission(Permissions.invoicesView);
-
-  static bool canUpdateInvoices(AuthToken t) =>
-      t.hasPermission(Permissions.invoicesUpdate);
-
-  static bool canViewPayments(AuthToken t) =>
-      t.hasPermission(Permissions.paymentsView);
-
-  static bool canCreatePayments(AuthToken t) =>
-      t.hasPermission(Permissions.paymentsCreate);
-
-  static bool canVoidPayments(AuthToken t) =>
-      t.hasPermission(Permissions.paymentsVoid);
+      canViewPullRequests(t) ||
+      canViewRevenueRequests(t);
 
   // ─── الأولياء والمعلمون والكورسات ─────────────────────────────────────────
   static bool canViewParents(AuthToken t) =>
@@ -254,9 +211,6 @@ abstract final class ModuleAccess {
   /// هل يملك المستخدم أي وحدة إدارية؟ يُستخدم لإظهار تبويب "الإدارة".
   static bool hasAnyModule(AuthToken t) =>
       canViewFinance(t) ||
-      canViewActivities(t) ||
-      canViewInvoices(t) ||
-      canViewPayments(t) ||
       canViewParents(t) ||
       canViewTeachers(t) ||
       canViewCourses(t) ||

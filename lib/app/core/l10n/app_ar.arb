@@ -117,7 +117,7 @@
   "cancelsAllOpenSessionsFor": "يُلغي كل الجلسات المفتوحة لهذا الحساب",
   "cashBox": "الصندوق",
   "cashBoxes": "الصناديق",
-  "cashBoxesLedgerTransfersAnd": "الصناديق والسجل والتحويلات والطلبات",
+  "financeRequestsAndLedger": "الطلبات والصناديق والسجل والتحويلات والصرف",
   "cashCollected": "المحصّل نقداً",
   "category": "التصنيف",
   "changePassword": "تغيير كلمة المرور",
@@ -1015,5 +1015,9 @@
   "roleAssistantSupervisor": "مساعد مشرف حلقة",
   "roleReciter": "مسمّع",
   "roleTrialExamSupervisor": "مشرف سبر تجريبي",
-  "roleFinalExamSupervisor": "مشرف سير نهائي"
+  "roleFinalExamSupervisor": "مشرف سبر نهائي",
+  "studentSavedEnrollmentFailed": "تم حفظ الطالب، لكن تعذّر تسجيله في الحلقة",
+  "newSchool": "مدرسة جديدة",
+  "chooseSchool": "اختر المدرسة",
+  "actionSucceeded": "تمت العملية بنجاح"
 }

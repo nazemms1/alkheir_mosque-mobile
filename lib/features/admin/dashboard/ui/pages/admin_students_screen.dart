@@ -16,6 +16,7 @@ import 'package:alkheir_mosque/features/admin/management/ui/providers/paged_list
 import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/app/core/session/auth_session.dart';
+import 'package:alkheir_mosque/app/core/rbac/module_access.dart';
 import 'package:alkheir_mosque/features/admin/management/domain/entities/group_student_entity.dart';
 import 'package:alkheir_mosque/ui/widgets/app_feedback.dart';
 
@@ -122,8 +123,35 @@ class _AdminStudentsScreenState extends ConsumerState<AdminStudentsScreen> {
     if (mounted) _controller.reset();
   }
 
+  Future<void> _openCreateForm(AuthToken token) async {
+    final saved = await context.push<bool>(AppRoutes.studentFormRoute,
+        extra: (token: token, studentId: null));
+    if (saved == true && mounted) _controller.reset();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final token = _token;
+    final canCreate = token != null && ModuleAccess.canCreateStudents(token);
+    return Stack(
+      children: [
+        _buildList(context),
+        if (canCreate)
+          PositionedDirectional(
+            end: 16,
+            // الـ shell يستخدم extendBody، فالـ padding السفلي = ارتفاع شريط التنقل.
+            bottom: MediaQuery.paddingOf(context).bottom + 16,
+            child: AdminFab(
+              label: context.l10n.newStudent,
+              icon: Icons.person_add_alt_1_rounded,
+              onPressed: () => _openCreateForm(token),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
     final hasGroupFilter = widget.groupId != null;
     return RefreshIndicator(
       onRefresh: _controller.reset,

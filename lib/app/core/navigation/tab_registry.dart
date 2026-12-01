@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_assessments_screen.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_dashboard_screen.dart';
-import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_finance_screen.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_groups_screen.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_reports_screen.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/admin_students_screen.dart';
@@ -12,6 +11,7 @@ import 'package:alkheir_mosque/features/parent/child_profile/ui/pages/child_prof
 import 'package:alkheir_mosque/features/parent/home/ui/pages/home_screen.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/pages/management_hub_tab.dart';
 import 'package:alkheir_mosque/features/shared/memorization/ui/pages/memorization_screen.dart';
+import 'package:alkheir_mosque/features/shared/memorization/ui/pages/staff_memorization_screen.dart';
 import 'package:alkheir_mosque/features/shared/points/ui/pages/points_screen.dart';
 import 'package:alkheir_mosque/features/supervisor/supervisor_main/ui/pages/supervisor_shell.dart';
 import 'package:alkheir_mosque/app/core/rbac/module_access.dart';
@@ -137,18 +137,6 @@ List<AppTab> get adminTabs => [
         anyOfPermissions: const [Permissions.reportsView],
         builder: (_) => const AdminReportsScreen(),
       ),
-      AppTab(
-        id: 'admin-finance',
-        icon: Icons.account_balance_wallet_outlined,
-        activeIcon: Icons.account_balance_wallet_rounded,
-        label: L10nGateway.current.finance,
-        subtitle: L10nGateway.current.invoicesActivities,
-        anyOfPermissions: const [
-          Permissions.invoicesView,
-          Permissions.activitiesView,
-        ],
-        builder: (ctx) => AdminFinanceScreen(token: ctx.token),
-      ),
     ];
 
 /// تبويب "الإدارة" المشترك: يظهر لكل حساب يملك صلاحية وحدة إدارية واحدة على الأقل.
@@ -224,12 +212,8 @@ List<AppTab> get supervisorTabs => [
         label: L10nGateway.current.memorization2,
         subtitle: L10nGateway.current.memorizationQuranTests,
         visibleWhen: _canViewRecitation,
-        builder: (ctx) => RecitationTab(
-          token: ctx.token,
-          canRecordMemorization:
-              ctx.token.hasPermission(Permissions.memorizationRecord) &&
-                  ctx.token.teacherId != null,
-        ),
+        builder: (ctx) =>
+            RecordMemorizationScreen(token: ctx.token, embedded: true),
       ),
       AppTab(
         id: 'sup-attendance',
@@ -293,10 +277,10 @@ List<AppTab> get supervisorTabs => [
     ];
 
 /// يعيد تبويبات الحساب الحالي: تُختار عائلة التبويبات حسب الدور
-/// (ولي أمر/طالب ← إداري ← إشرافي) ثم تُرشَّح بالصلاحيات.
+/// (إداري ← إشرافي ← ولي أمر/طالب) ثم تُرشَّح بالصلاحيات.
 List<AppTab> tabsFor(AuthToken token) {
   final List<AppTab> family;
-  if (token.isParent || token.isStudent) {
+  if (token.isFamilyAccount) {
     family = parentTabs;
   } else if (token.isAdmin) {
     family = adminTabs;

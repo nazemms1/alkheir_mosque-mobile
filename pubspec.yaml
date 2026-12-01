@@ -65,6 +65,8 @@ dev_dependencies:
   json_serializable: ^6.9.4
 
 flutter:
+  # `flutter run` without --flavor builds the dev native flavor.
+  default-flavor: dev
   uses-material-design: true
   generate: true
 

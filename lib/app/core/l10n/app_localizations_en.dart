@@ -392,8 +392,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cashBoxes => 'Cash boxes';
 
   @override
-  String get cashBoxesLedgerTransfersAnd =>
-      'Cash boxes, ledger, transfers and requests';
+  String get financeRequestsAndLedger =>
+      'Requests, cash boxes, ledger, transfers and exchange';
 
   @override
   String get cashCollected => 'Cash collected';
@@ -3328,4 +3328,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleFinalExamSupervisor => 'Final test supervisor';
+
+  @override
+  String get studentSavedEnrollmentFailed =>
+      'Student saved, but adding them to the group failed';
+
+  @override
+  String get newSchool => 'New school';
+
+  @override
+  String get chooseSchool => 'Choose school';
+
+  @override
+  String get actionSucceeded => 'Done successfully';
 }

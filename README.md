@@ -105,7 +105,7 @@ lib/
 
 | الوحدة | الصلاحيات | ما تفعله |
 | --- | --- | --- |
-| المالية | `finance.reports.view` أو `finance.cash-box.view`، `finance.cash-box.adjust`، `finance.cash-box.transfer`، `finance.exchange.view/create`، صلاحيات `*-requests.view` | الملخص والصناديق والسجل، تسوية يدوية، تحويل، صرف عملة، عرض الطلبات |
+| المالية | `finance.pull-requests.view`، `finance.revenue-requests.view`، `finance.reports.view` أو `finance.cash-box.view`، `finance.exchange.view` | صفحة واحدة للعرض: طلبات السحب والإضافة، الملخص والصناديق، السجل، التحويلات، صرف العملات |
 | الأولياء | `parents.view/create/update/delete` | بحث وتفاصيل، إضافة وتعديل وحذف |
 | المعلمون | `teachers.view/create/update/delete` | بحث وتفاصيل، إضافة وتعديل وحذف، مع حساب الدخول |
 | الكورسات | `courses.view/create/update/delete` | تصفية بالحالة، إضافة وتعديل، إنهاء وإعادة تفعيل |
@@ -122,7 +122,6 @@ lib/
 | التقييمات | `assessments.view` و`assessment-results.record` و`assessment-results.record-scores` | التقييمات وتفاصيلها، وتسجيل النتائج |
 | ملاحظات الطلاب | `student-notes.view/create/update/delete` | الملاحظات حسب الرؤية، والإضافة والتعديل والحذف لمن يملك الصلاحية ولملاحظاته |
 | المناهج | `curricula.manage` أو `curricula.record` | المنهج ومواده ودروسه، وتقدّم المنهج لكل حلقة، وتنزيل ملفات PDF |
-| الأنشطة | `activities.view` و`activities.finance.view` و`activities.registrations/payments/expenses.manage` | تسجيل المشاركين، ودفعات النشاط، ومصروفاته |
 | الفواتير | `invoices.view/update`، `payments.view/create/void` | بنود الفاتورة، ودفعاتها، وإلغاء الدفعات، وقائمة المدفوعات |
 | التقارير | `reports.view` | نظرة عامة بالفلاتر، وملخص المعلمين اليومي |
 | حسابي | لكل حساب مسجّل | البيانات، اسم المستخدم (إن كان قابلاً للتعديل)، الصورة، كلمة المرور، الخروج من كل الأجهزة |

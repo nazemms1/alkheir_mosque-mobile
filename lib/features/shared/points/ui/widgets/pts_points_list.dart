@@ -13,7 +13,8 @@ class _PointsList extends StatelessWidget {
       );
     }
     return ListView.builder(
-      physics: const BouncingScrollPhysics(),
+      physics:
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       itemCount: records.length,
       itemBuilder: (_, i) => _PointTile(record: records[i]),
@@ -32,7 +33,8 @@ class _PointEntriesList extends StatelessWidget {
       return const Center(child: _EmptyPoints());
     }
     return ListView.builder(
-      physics: const BouncingScrollPhysics(),
+      physics:
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       itemCount: entries.length,
       itemBuilder: (_, i) => _PointEntryTile(entry: entries[i])

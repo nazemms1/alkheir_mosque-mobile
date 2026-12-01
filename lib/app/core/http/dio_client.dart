@@ -12,6 +12,7 @@ import 'package:alkheir_mosque/app/core/config/flavor_config.dart';
 import 'package:alkheir_mosque/app/core/services/secure_storage_service.dart';
 import 'package:alkheir_mosque/app/core/services/shared_prefs_service.dart';
 import 'package:alkheir_mosque/app/core/http/api_error.dart';
+import 'package:alkheir_mosque/app/core/http/end_points.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
   final SecureStorageService _secureStorage;
@@ -145,6 +146,44 @@ class _NoopResponseHandler extends ResponseInterceptorHandler {
   void next(Response response) {}
 }
 
+/// إشعار نجاح/فشل بعد كل عملية إضافة أو تعديل أو حذف (أي طلب غير GET).
+/// الشاشة التي تعرض رسالتها الخاصة بعد ذلك تستبدل هذه الرسالة تلقائياً.
+class MutationFeedbackInterceptor extends Interceptor {
+  MutationFeedbackInterceptor(this.notify);
+
+  final void Function(String message, {required bool error}) notify;
+
+  // تسجيل الدخول والخروج لهما رسائلهما في شاشاتهم.
+  static const _silentPaths = {EndPoints.authToken, EndPoints.authTokens};
+
+  // الحضور يُحفظ تلقائياً مع كل نقرة وله مؤشر حفظ خاص به.
+  static final _autoSavePath =
+      RegExp(r'^(teacher-attendance|groups/\d+/attendance)$');
+
+  static bool _isMutation(RequestOptions o) =>
+      o.method != 'GET' &&
+      o.method != 'HEAD' &&
+      !_silentPaths.contains(o.path) &&
+      !_autoSavePath.hasMatch(o.path);
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (_isMutation(response.requestOptions)) {
+      notify(L10nGateway.current.actionSucceeded, error: false);
+    }
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (_isMutation(err.requestOptions) &&
+        err.type != DioExceptionType.cancel) {
+      notify(DioClient.handleDioError(err).toString(), error: true);
+    }
+    handler.next(err);
+  }
+}
+
 /// مهلة رفع وتنزيل الملفات (أطول من مهلة الطلبات العادية).
 const kUploadTimeout = Duration(seconds: 90);
 
@@ -174,6 +213,7 @@ class DioClient {
     SecureStorageService? secureStorageService,
     this.sharedPrefsService,
     String? baseUrl,
+    void Function(String message, {required bool error})? onMutationResult,
   })  : secureStorageService = secureStorageService ?? SecureStorageService(),
         dio = dioInstance ?? Dio() {
     var effectiveBaseUrl = baseUrl ??
@@ -223,6 +263,10 @@ class DioClient {
 
     // Add connection-reset auto-retry interceptor
     dio.interceptors.add(RetryOnConnectionResetInterceptor(dio));
+
+    if (onMutationResult != null) {
+      dio.interceptors.add(MutationFeedbackInterceptor(onMutationResult));
+    }
 
     if (kDebugMode) {
       dio.interceptors.add(

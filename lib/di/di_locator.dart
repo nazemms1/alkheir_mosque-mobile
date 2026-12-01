@@ -11,6 +11,7 @@ import 'package:alkheir_mosque/app/core/services/secure_storage_service.dart';
 import 'package:alkheir_mosque/app/core/services/shared_prefs_service.dart';
 import 'package:alkheir_mosque/app/core/services/url_launcher_service.dart';
 import 'package:alkheir_mosque/ui/app_routes.dart';
+import 'package:alkheir_mosque/ui/widgets/app_feedback.dart';
 
 /// الحاوية التي يستخدمها `ProviderScope` في `main` — لقراءة المزوّدات من كود
 /// خارج الويدجت (دوال مساعدة عامة). داخل الويدجت استخدم `ref` دائماً.
@@ -37,9 +38,15 @@ final secureStorageServiceProvider = Provider<SecureStorageService>((ref) {
 final dioClientProvider = Provider<DioClient>((ref) {
   final secureStorage = ref.watch(secureStorageServiceProvider);
   final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+  final navService = ref.watch(navigationServiceProvider);
   return DioClient(
     secureStorageService: secureStorage,
     sharedPrefsService: sharedPrefs,
+    // سياق الـ Navigator الجذري: تحته الثيم والـ ScaffoldMessenger.
+    onMutationResult: (message, {required error}) {
+      final context = navService.navigatorKey.currentContext;
+      if (context != null) showAppSnack(context, message, error: error);
+    },
   );
 });
 

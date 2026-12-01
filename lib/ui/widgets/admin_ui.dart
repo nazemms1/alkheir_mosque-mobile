@@ -5,6 +5,7 @@ import 'package:alkheir_mosque/ui/themes/theme_extension.dart';
 import 'package:flutter/material.dart';
 
 import 'package:alkheir_mosque/ui/themes/app_style.dart';
+import 'package:alkheir_mosque/ui/ui_constants.dart';
 
 /// عناصر واجهة موحّدة لشاشات الإدارة (الرئيسية، الحلقات، الطلاب، المالية، الوحدات...).
 ///
@@ -225,9 +226,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           child: Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.arrow_forward_ios_rounded
-                : Icons.arrow_back_ios_new_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: Colors.white,
             size: 18,
           ),
@@ -423,6 +422,61 @@ class AdminSheetCloseButton extends StatelessWidget {
   }
 }
 
+/// سطح موحّد لكل النوافذ السفلية: خلفية الثيم، زوايا علوية، حدّ، ظل، ومقبض سحب.
+class AppSheetSurface extends StatelessWidget {
+  final Widget child;
+
+  const AppSheetSurface({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(UIConstants.radiusXLarge)),
+        border: Border(top: BorderSide(color: c.border, width: 1.5)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.16),
+            blurRadius: 36,
+            offset: const Offset(0, -8),
+          ),
+          BoxShadow(
+            color: c.brandDeep.withValues(alpha: isDark ? 0.25 : 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 48,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: c.border,
+                  borderRadius: BorderRadius.circular(2.5),
+                ),
+              ),
+            ),
+            Flexible(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// حاوية موحدة بتصميم فاخر واحترافي للنوافذ السفلية (Bottom Sheets) في التطبيق
 class AdminBottomSheetShell extends StatelessWidget {
   final Widget child;
@@ -452,145 +506,107 @@ class AdminBottomSheetShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AdminTheme.isDark(context);
-    final bg = context.appColors.surface;
     final borderColor = context.appColors.border;
-    final handleColor = context.appColors.border;
 
-    final content = Container(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(
-          top: BorderSide(color: borderColor, width: 1.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.16),
-            blurRadius: 36,
-            offset: const Offset(0, -8),
-          ),
-          BoxShadow(
-            color: context.appColors.brandDeep
-                .withValues(alpha: isDark ? 0.25 : 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // مقبض السحب (Drag Handle)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: handleColor,
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
-            ),
-            // ترويسة النافذة
-            if (title != null || icon != null || showCloseButton) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 16, 12),
-                child: Row(
-                  children: [
-                    if (icon != null) ...[
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              (iconColor ?? context.appColors.primaryLight)
-                                  .withValues(alpha: 0.18),
-                              (iconColor ?? context.appColors.brandPrimary)
-                                  .withValues(alpha: 0.08),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: (iconColor ?? context.appColors.primaryLight)
-                                .withValues(alpha: 0.3),
-                            width: 1.2,
-                          ),
+    final content = AppSheetSurface(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ترويسة النافذة
+          if (title != null || icon != null || showCloseButton) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 16, 12),
+              child: Row(
+                children: [
+                  if (icon != null) ...[
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            (iconColor ?? context.appColors.primaryLight)
+                                .withValues(alpha: 0.18),
+                            (iconColor ?? context.appColors.brandPrimary)
+                                .withValues(alpha: 0.08),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        child: Icon(
-                          icon,
-                          size: 20,
-                          color: iconColor ?? context.appColors.primaryLight,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: (iconColor ?? context.appColors.primaryLight)
+                              .withValues(alpha: 0.3),
+                          width: 1.2,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (title != null)
-                            Text(
-                              title!,
-                              style: appTextStyle(
-                                fontSize: FontSize.headlineSmall,
-                                fontWeight: FontWeight.w800,
-                                color: AdminTheme.text(context),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          if (subtitle != null && subtitle!.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle!,
-                              style: appTextStyle(
-                                fontSize: FontSize.caption,
-                                color: AdminTheme.muted(context),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
+                      child: Icon(
+                        icon,
+                        size: 20,
+                        color: iconColor ?? context.appColors.primaryLight,
                       ),
                     ),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 8),
-                      trailing!,
-                    ],
-                    if (showCloseButton) ...[
-                      const SizedBox(width: 8),
-                      AdminSheetCloseButton(
-                        onTap: onClose ?? () => Navigator.pop(context),
-                      ),
-                    ],
+                    const SizedBox(width: 12),
                   ],
-                ),
-              ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: borderColor.withValues(alpha: 0.6),
-              ),
-              const SizedBox(height: 10),
-            ],
-            Flexible(
-              child: Padding(
-                padding: padding,
-                child: child,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (title != null)
+                          Text(
+                            title!,
+                            style: appTextStyle(
+                              fontSize: FontSize.headlineSmall,
+                              fontWeight: FontWeight.w800,
+                              color: AdminTheme.text(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        if (subtitle != null && subtitle!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: appTextStyle(
+                              fontSize: FontSize.caption,
+                              color: AdminTheme.muted(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 8),
+                    trailing!,
+                  ],
+                  if (showCloseButton) ...[
+                    const SizedBox(width: 8),
+                    AdminSheetCloseButton(
+                      onTap: onClose ?? () => Navigator.pop(context),
+                    ),
+                  ],
+                ],
               ),
             ),
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: borderColor.withValues(alpha: 0.6),
+            ),
+            const SizedBox(height: 10),
           ],
-        ),
+          Flexible(
+            child: Padding(
+              padding: padding,
+              child: child,
+            ),
+          ),
+        ],
       ),
     );
 
@@ -1424,6 +1440,8 @@ class AdminFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton.extended(
+      // تبويبات MainShell تعرض أكثر من زر في نفس المسار؛ الوسم الافتراضي يتكرر.
+      heroTag: null,
       onPressed: onPressed,
       backgroundColor: context.appColors.brandPrimary,
       foregroundColor: Colors.white,

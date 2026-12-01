@@ -95,74 +95,81 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
     final completedCount = p.sections.where((s) => s.isCompleted).length;
     final pct = p.percentage.clamp(0.0, 1.0);
 
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: [
-        SliverToBoxAdapter(
-          child: _Hero(p: p, pct: pct, completedCount: completedCount)
-              .animate()
-              .fadeIn(duration: 400.ms),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-          sliver: SliverToBoxAdapter(
-            child: Row(children: [
-              Container(
-                  width: 4,
-                  height: 20,
-                  decoration: BoxDecoration(
-                      gradient: context.appColors.gradientPrimary,
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(width: 10),
-              Text(context.l10n.partsOfTheHolyQuran,
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const Spacer(),
-              if (_loadingEntries)
-                SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: context.appColors.primaryLight))
-              else
-                _Legend(),
-            ]),
+    return RefreshIndicator(
+      onRefresh: () => reloadScreenData(ref, _detailsProvider),
+      color: context.appColors.primaryLight,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        slivers: [
+          SliverToBoxAdapter(
+            child: _Hero(p: p, pct: pct, completedCount: completedCount)
+                .animate()
+                .fadeIn(duration: 400.ms),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-          sliver: p.sections.isEmpty
-              ? const SliverToBoxAdapter(child: SizedBox())
-              : SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.88,
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+            sliver: SliverToBoxAdapter(
+              child: Row(children: [
+                Container(
+                    width: 4,
+                    height: 20,
+                    decoration: BoxDecoration(
+                        gradient: context.appColors.gradientPrimary,
+                        borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 10),
+                Text(context.l10n.partsOfTheHolyQuran,
+                    style: Theme.of(context).textTheme.headlineSmall),
+                const Spacer(),
+                if (_loadingEntries)
+                  SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: context.appColors.primaryLight))
+                else
+                  _Legend(),
+              ]),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            sliver: p.sections.isEmpty
+                ? const SliverToBoxAdapter(child: SizedBox())
+                : SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 5,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.88,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (_, i) {
+                        final section = p.sections[i];
+                        final hasTests =
+                            (_testsByJuz[section.juzNumber] ?? []).isNotEmpty;
+                        return _JuzCell(
+                          section: section,
+                          hasTests: hasTests,
+                          onTap: () => _openJuz(section),
+                        )
+                            .animate()
+                            .fadeIn(delay: (i * 25).ms, duration: 300.ms)
+                            .scale(
+                                begin: const Offset(0.85, 0.85),
+                                end: const Offset(1, 1),
+                                delay: (i * 25).ms,
+                                duration: 300.ms,
+                                curve: Curves.easeOutBack);
+                      },
+                      childCount: p.sections.length,
+                    ),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (_, i) {
-                      final section = p.sections[i];
-                      final hasTests =
-                          (_testsByJuz[section.juzNumber] ?? []).isNotEmpty;
-                      return _JuzCell(
-                        section: section,
-                        hasTests: hasTests,
-                        onTap: () => _openJuz(section),
-                      )
-                          .animate()
-                          .fadeIn(delay: (i * 25).ms, duration: 300.ms)
-                          .scale(
-                              begin: const Offset(0.85, 0.85),
-                              end: const Offset(1, 1),
-                              delay: (i * 25).ms,
-                              duration: 300.ms,
-                              curve: Curves.easeOutBack);
-                    },
-                    childCount: p.sections.length,
-                  ),
-                ),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -479,7 +486,6 @@ class _JuzDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = Theme.of(context).scaffoldBackgroundColor;
     // نفصل partial عن final
     final partialTests = tests.where((t) => t.isPartial).toList();
     final finalTests = tests.where((t) => t.isFinal).toList();
@@ -489,42 +495,11 @@ class _JuzDetailSheet extends StatelessWidget {
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (_, ctrl) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         final borderColor = context.appColors.border;
-        final handleColor = context.appColors.border;
 
-        return Container(
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border(top: BorderSide(color: borderColor, width: 1.5)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.16),
-                blurRadius: 36,
-                offset: const Offset(0, -8),
-              ),
-              BoxShadow(
-                color: context.appColors.brandDeep
-                    .withValues(alpha: isDark ? 0.25 : 0.08),
-                blurRadius: 18,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
+        return AppSheetSurface(
           child: Column(
             children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 6),
-                  width: 48,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: handleColor,
-                    borderRadius: BorderRadius.circular(2.5),
-                  ),
-                ),
-              ),
               _SheetHeader(section: section),
               Divider(
                 height: 1,

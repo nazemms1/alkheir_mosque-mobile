@@ -17,7 +17,6 @@ import 'package:alkheir_mosque/features/shared/quran_tests/domain/entities/quran
 import 'package:alkheir_mosque/features/shared/students/domain/entities/student_progress_entity.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/module_form_fields.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/module_widgets.dart';
-import 'package:alkheir_mosque/features/admin/management/ui/widgets/pickers.dart';
 
 /// اختبارات القرآن لطالب واحد: الدورات الجزئية والنهائية، وبدء دورة جديدة.
 class QuranTestsScreen extends ConsumerStatefulWidget {
@@ -103,20 +102,6 @@ class _QuranTestsScreenState extends ConsumerState<QuranTestsScreen>
         _canRecord(activeKind) && widget.enrollments.any((e) => e.isActive);
     return ModuleScaffold(
       title: name,
-      actions: [
-        IconButton(
-          tooltip: context.l10n.testEntry,
-          icon: const Icon(Icons.playlist_add_check_circle_rounded),
-          onPressed: () => context.push(AppRoutes.saberEntryRoute, extra: (
-            token: widget.token,
-            initialStudent: PickerItem(
-              id: widget.student.id,
-              label: widget.student.fullName,
-              subtitle: widget.student.studentNumber,
-            )
-          )),
-        ),
-      ],
       bottom: _kinds.length > 1
           ? TabBar(
               controller: _tabCtrl,

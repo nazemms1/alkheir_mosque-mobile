@@ -800,11 +800,11 @@ abstract class AppLocalizations {
   /// **'Cash boxes'**
   String get cashBoxes;
 
-  /// No description provided for @cashBoxesLedgerTransfersAnd.
+  /// No description provided for @financeRequestsAndLedger.
   ///
   /// In en, this message translates to:
-  /// **'Cash boxes, ledger, transfers and requests'**
-  String get cashBoxesLedgerTransfersAnd;
+  /// **'Requests, cash boxes, ledger, transfers and exchange'**
+  String get financeRequestsAndLedger;
 
   /// No description provided for @cashCollected.
   ///
@@ -6193,6 +6193,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Final test supervisor'**
   String get roleFinalExamSupervisor;
+
+  /// No description provided for @studentSavedEnrollmentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Student saved, but adding them to the group failed'**
+  String get studentSavedEnrollmentFailed;
+
+  /// No description provided for @newSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'New school'**
+  String get newSchool;
+
+  /// No description provided for @chooseSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose school'**
+  String get chooseSchool;
+
+  /// No description provided for @actionSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Done successfully'**
+  String get actionSucceeded;
 }
 
 class _AppLocalizationsDelegate

@@ -88,18 +88,22 @@ class _SupervisorStudentDetailState
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? _ErrorView(message: _error!, onRetry: _load)
-              : _Body(
-                  studentName: widget.studentName,
-                  enrollments: _enrollments,
-                  assessments: _assessments,
-                  parentInfo: _parentInfo,
-                  totalPoints: _totalPoints,
-                  totalMemorizedPages: _totalMemorizedPages,
-                  canViewAssessments: _canViewAssessments,
-                  canRecordMemorization: _canRecordMemorization,
-                  teacherId: widget.token.teacherId,
-                  service: _service,
-                  onRecorded: _load,
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: context.appColors.primaryLight,
+                  child: _Body(
+                    studentName: widget.studentName,
+                    enrollments: _enrollments,
+                    assessments: _assessments,
+                    parentInfo: _parentInfo,
+                    totalPoints: _totalPoints,
+                    totalMemorizedPages: _totalMemorizedPages,
+                    canViewAssessments: _canViewAssessments,
+                    canRecordMemorization: _canRecordMemorization,
+                    teacherId: widget.token.teacherId,
+                    service: _service,
+                    onRecorded: _load,
+                  ),
                 ),
     );
   }
@@ -227,6 +231,7 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     if (enrollments.isEmpty) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
           _buildHeroBanner(context),
@@ -239,6 +244,7 @@ class _Body extends StatelessWidget {
       );
     }
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
         _buildHeroBanner(context),
@@ -641,7 +647,6 @@ class _RecordMemorizationDialogState
     final fillColor = Theme.of(context).brightness == Brightness.dark
         ? Colors.white.withValues(alpha: 0.06)
         : context.appColors.primaryLight.withValues(alpha: 0.06);
-    final bg = Theme.of(context).scaffoldBackgroundColor;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -652,45 +657,13 @@ class _RecordMemorizationDialogState
         maxChildSize: 0.95,
         expand: false,
         builder: (_, scrollCtrl) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
           final borderColor = context.appColors.border;
-          final handleColor = context.appColors.border;
 
-          return Container(
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(32)),
-              border: Border(top: BorderSide(color: borderColor, width: 1.5)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.16),
-                  blurRadius: 36,
-                  offset: const Offset(0, -8),
-                ),
-                BoxShadow(
-                  color: context.appColors.brandDeep
-                      .withValues(alpha: isDark ? 0.25 : 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
+          return AppSheetSurface(
             child: Form(
               key: _formKey,
               child: Column(
                 children: [
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 12, bottom: 6),
-                      width: 48,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: handleColor,
-                        borderRadius: BorderRadius.circular(2.5),
-                      ),
-                    ),
-                  ),
                   _SheetHeaderRow(
                       studentName: widget.enrollment.studentName,
                       groupName: widget.enrollment.groupName),
@@ -898,10 +871,9 @@ class _RecordMemorizationDialogState
                     ),
                   ),
                   Container(
-                    padding: EdgeInsets.fromLTRB(
-                        20, 12, 20, MediaQuery.of(context).padding.bottom + 16),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                     decoration: BoxDecoration(
-                      color: bg,
+                      color: context.appColors.surface,
                       border: Border(
                           top: BorderSide(
                               color: Theme.of(context).dividerColor)),

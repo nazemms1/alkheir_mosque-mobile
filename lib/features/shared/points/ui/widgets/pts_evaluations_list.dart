@@ -7,7 +7,8 @@ class _EvaluationsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      physics: const BouncingScrollPhysics(),
+      physics:
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       itemCount: evaluations.length,
       itemBuilder: (_, i) => _EvalCard(eval: evaluations[i]),

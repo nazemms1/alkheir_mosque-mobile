@@ -15,15 +15,20 @@ class TabContext {
   /// الانتقال إلى تبويب آخر بموقعه في الشريط السفلي.
   final ValueChanged<int> onTabChange;
 
+  /// إعادة تحميل لوحة ولي الأمر/الطالب (السحب للتحديث).
+  final Future<void> Function() onRefresh;
+
   const TabContext({
     required this.token,
     this.parentData,
     this.selectedChildIndex = 0,
     this.onChildSelected = _noop,
     this.onTabChange = _noop,
+    this.onRefresh = _noRefresh,
   });
 
   static void _noop(int _) {}
+  static Future<void> _noRefresh() async {}
 
   /// الابن المحدَّد حالياً (لتبويبات ولي الأمر فقط).
   ChildData get activeChild => parentData!.children[selectedChildIndex];

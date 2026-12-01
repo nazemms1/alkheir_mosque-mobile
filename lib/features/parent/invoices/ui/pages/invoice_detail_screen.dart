@@ -62,32 +62,37 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
   }
 
   Widget _buildDetail(InvoiceDetail invoice) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-      children: [
-        _SummaryCard(invoice: invoice)
-            .animate()
-            .fadeIn(duration: 350.ms)
-            .slideY(begin: 0.05, end: 0),
-        const SizedBox(height: 20),
-        _SectionTitle(title: L10nGateway.current.items2),
-        const SizedBox(height: 8),
-        if (invoice.items.isEmpty)
-          Text(L10nGateway.current.noItems,
-              style: TextStyle(
-                  fontFamily: 'Dubai', color: context.appColors.textMuted))
-        else
-          ...invoice.items.map((item) => _ItemRow(item: item)),
-        const SizedBox(height: 20),
-        _SectionTitle(title: L10nGateway.current.payments),
-        const SizedBox(height: 8),
-        if (invoice.payments.isEmpty)
-          Text(L10nGateway.current.noPaymentsRecorded,
-              style: TextStyle(
-                  fontFamily: 'Dubai', color: context.appColors.textMuted))
-        else
-          ...invoice.payments.map((p) => _PaymentRow(payment: p)),
-      ],
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(_provider.future),
+      color: context.appColors.primaryLight,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+        children: [
+          _SummaryCard(invoice: invoice)
+              .animate()
+              .fadeIn(duration: 350.ms)
+              .slideY(begin: 0.05, end: 0),
+          const SizedBox(height: 20),
+          _SectionTitle(title: L10nGateway.current.items2),
+          const SizedBox(height: 8),
+          if (invoice.items.isEmpty)
+            Text(L10nGateway.current.noItems,
+                style: TextStyle(
+                    fontFamily: 'Dubai', color: context.appColors.textMuted))
+          else
+            ...invoice.items.map((item) => _ItemRow(item: item)),
+          const SizedBox(height: 20),
+          _SectionTitle(title: L10nGateway.current.payments),
+          const SizedBox(height: 8),
+          if (invoice.payments.isEmpty)
+            Text(L10nGateway.current.noPaymentsRecorded,
+                style: TextStyle(
+                    fontFamily: 'Dubai', color: context.appColors.textMuted))
+          else
+            ...invoice.payments.map((p) => _PaymentRow(payment: p)),
+        ],
+      ),
     );
   }
 }

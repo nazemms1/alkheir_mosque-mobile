@@ -108,7 +108,11 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
         ],
       ),
       body: switch (state) {
-        AsyncData(:final value) => _Body(group: value),
+        AsyncData(:final value) => RefreshIndicator(
+            onRefresh: () => ref.refresh(_provider.future),
+            color: context.appColors.primaryLight,
+            child: _Body(group: value),
+          ),
         AsyncError(:final error) => _errorBody(errorText(error)),
         _ => const Center(child: CircularProgressIndicator()),
       },
@@ -176,6 +180,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       children: [
         _GroupHeroBanner(group: group),

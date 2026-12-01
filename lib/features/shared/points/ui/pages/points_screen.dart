@@ -144,14 +144,20 @@ class _PointsScreenState extends ConsumerState<PointsScreen>
         Expanded(
           child: _loadingApi
               ? const Center(child: CircularProgressIndicator())
-              : TabBarView(
-                  controller: _tab,
-                  children: [
-                    _apiEntries.isNotEmpty
-                        ? _PointEntriesList(entries: _apiEntries)
-                        : _PointsList(records: _records),
-                    _EvaluationsList(evaluations: widget.evaluations),
-                  ],
+              : RefreshIndicator(
+                  onRefresh: () => ref.refresh(_provider.future),
+                  color: context.appColors.primaryLight,
+                  // the lists sit one level down, inside the TabBarView's PageView.
+                  notificationPredicate: (n) => n.depth == 1,
+                  child: TabBarView(
+                    controller: _tab,
+                    children: [
+                      _apiEntries.isNotEmpty
+                          ? _PointEntriesList(entries: _apiEntries)
+                          : _PointsList(records: _records),
+                      _EvaluationsList(evaluations: widget.evaluations),
+                    ],
+                  ),
                 ),
         ),
       ],

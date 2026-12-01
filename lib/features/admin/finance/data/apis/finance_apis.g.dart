@@ -48,43 +48,6 @@ class _FinanceApis implements FinanceApis {
   }
 
   @override
-  Future<BaseApiModel<List<CashBoxBalanceModel>>> cashBoxes() async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<BaseApiModel<List<CashBoxBalanceModel>>>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            'finance/cash-boxes',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late BaseApiModel<List<CashBoxBalanceModel>> _value;
-    try {
-      _value = BaseApiModel<List<CashBoxBalanceModel>>.fromJson(
-        _result.data!,
-        (json) => json is List<dynamic>
-            ? json
-                .map<CashBoxBalanceModel>(
-                  (i) =>
-                      CashBoxBalanceModel.fromJson(i as Map<String, dynamic>),
-                )
-                .toList()
-            : List.empty(),
-      );
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
   Future<BaseApiModel<List<LedgerEntryModel>>> transactions(
     int page,
     int perPage, {
@@ -127,38 +90,6 @@ class _FinanceApis implements FinanceApis {
                 )
                 .toList()
             : List.empty(),
-      );
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<BaseApiModel<LedgerEntryModel>> postAdjustment(
-    AdjustmentParams params,
-  ) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    final _data = params;
-    final _options = _setStreamType<BaseApiModel<LedgerEntryModel>>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            'finance/adjustments',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late BaseApiModel<LedgerEntryModel> _value;
-    try {
-      _value = BaseApiModel<LedgerEntryModel>.fromJson(
-        _result.data!,
-        (json) => LedgerEntryModel.fromJson(json as Map<String, dynamic>),
       );
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options);
@@ -212,38 +143,6 @@ class _FinanceApis implements FinanceApis {
   }
 
   @override
-  Future<BaseApiModel<CashBoxTransferModel>> postTransfer(
-    TransferParams params,
-  ) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    final _data = params;
-    final _options = _setStreamType<BaseApiModel<CashBoxTransferModel>>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            'finance/transfers',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late BaseApiModel<CashBoxTransferModel> _value;
-    try {
-      _value = BaseApiModel<CashBoxTransferModel>.fromJson(
-        _result.data!,
-        (json) => CashBoxTransferModel.fromJson(json as Map<String, dynamic>),
-      );
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
   Future<BaseApiModel<List<CurrencyExchangeModel>>> exchanges(
     int page,
     int perPage,
@@ -279,38 +178,6 @@ class _FinanceApis implements FinanceApis {
                 )
                 .toList()
             : List.empty(),
-      );
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<BaseApiModel<CurrencyExchangeModel>> postExchange(
-    ExchangeParams params,
-  ) async {
-    final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
-    final _data = params;
-    final _options = _setStreamType<BaseApiModel<CurrencyExchangeModel>>(
-      Options(method: 'POST', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            'finance/exchanges',
-            queryParameters: queryParameters,
-            data: _data,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late BaseApiModel<CurrencyExchangeModel> _value;
-    try {
-      _value = BaseApiModel<CurrencyExchangeModel>.fromJson(
-        _result.data!,
-        (json) => CurrencyExchangeModel.fromJson(json as Map<String, dynamic>),
       );
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options);

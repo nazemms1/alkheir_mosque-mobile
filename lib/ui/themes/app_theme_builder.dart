@@ -45,6 +45,29 @@ ThemeData buildAppTheme(AppColors c, Brightness brightness) {
   final buttonShape = RoundedRectangleBorder(borderRadius: radius12);
   final buttonText = s(FontSize.title, FontWeight.w600, c.onPrimary);
 
+  // منتقيات التاريخ والوقت: نفس شكل الحوارات + أيام/سنوات بألوان الهوية.
+  final pickerShape = RoundedRectangleBorder(
+    borderRadius: UIConstants.borderRadiusXLarge,
+    side: BorderSide(color: c.border),
+  );
+  final pickerFg = WidgetStateProperty.resolveWith<Color?>((states) {
+    if (states.contains(WidgetState.selected)) return c.onPrimary;
+    if (states.contains(WidgetState.disabled)) {
+      return c.textMuted.withValues(alpha: 0.5);
+    }
+    return c.textPrimary;
+  });
+  final pickerBg = WidgetStateProperty.resolveWith<Color?>((states) =>
+      states.contains(WidgetState.selected) ? c.primary : Colors.transparent);
+  final pickerOverlay = WidgetStateProperty.resolveWith<Color?>((states) =>
+      states.contains(WidgetState.pressed) ||
+              states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)
+          ? c.primary.withValues(alpha: 0.10)
+          : null);
+  final pickerCancel = TextButton.styleFrom(foregroundColor: c.textSecondary);
+  final pickerConfirm = TextButton.styleFrom(foregroundColor: c.primary);
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -188,6 +211,99 @@ ThemeData buildAppTheme(AppColors c, Brightness brightness) {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: radius12),
       contentTextStyle: s(FontSize.body, FontWeight.w500, Colors.white),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: UIConstants.borderRadiusXLarge,
+        side: BorderSide(color: c.border),
+      ),
+      titleTextStyle: textTheme.headlineSmall,
+      contentTextStyle: textTheme.bodyMedium?.copyWith(color: c.textSecondary),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surface,
+      modalBackgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      modalElevation: 0,
+      dragHandleColor: c.border,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+            top: Radius.circular(UIConstants.radiusXLarge)),
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: pickerShape,
+      headerBackgroundColor: c.primary,
+      headerForegroundColor: c.onPrimary,
+      headerHeadlineStyle:
+          textTheme.headlineSmall?.copyWith(color: c.onPrimary),
+      headerHelpStyle: textTheme.labelMedium?.copyWith(color: c.onPrimary),
+      weekdayStyle: textTheme.labelMedium?.copyWith(color: c.textMuted),
+      dayStyle: textTheme.bodyMedium,
+      yearStyle: textTheme.bodyLarge,
+      dayForegroundColor: pickerFg,
+      dayBackgroundColor: pickerBg,
+      dayOverlayColor: pickerOverlay,
+      dayShape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: UIConstants.borderRadiusMedium)),
+      todayForegroundColor: WidgetStateProperty.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? c.onPrimary : c.primary),
+      todayBackgroundColor: pickerBg,
+      todayBorder: BorderSide(color: c.primary, width: 1.5),
+      yearForegroundColor: pickerFg,
+      yearBackgroundColor: pickerBg,
+      yearOverlayColor: pickerOverlay,
+      yearShape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: UIConstants.borderRadiusMedium)),
+      rangePickerBackgroundColor: c.surface,
+      rangePickerSurfaceTintColor: Colors.transparent,
+      rangePickerHeaderBackgroundColor: c.primary,
+      rangePickerHeaderForegroundColor: c.onPrimary,
+      rangeSelectionBackgroundColor: c.primary.withValues(alpha: 0.14),
+      dividerColor: c.divider,
+      cancelButtonStyle: pickerCancel,
+      confirmButtonStyle: pickerConfirm,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: c.surface,
+      elevation: 0,
+      shape: pickerShape,
+      helpTextStyle: textTheme.labelMedium,
+      hourMinuteShape:
+          RoundedRectangleBorder(borderRadius: UIConstants.borderRadiusMedium),
+      hourMinuteColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected)
+              ? c.primary.withValues(alpha: 0.14)
+              : c.field),
+      hourMinuteTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? c.primary : c.textPrimary),
+      hourMinuteTextStyle: textTheme.displayMedium,
+      dayPeriodShape:
+          RoundedRectangleBorder(borderRadius: UIConstants.borderRadiusMedium),
+      dayPeriodBorderSide: BorderSide(color: c.border),
+      dayPeriodColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected)
+              ? c.primary.withValues(alpha: 0.14)
+              : Colors.transparent),
+      dayPeriodTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? c.primary : c.textSecondary),
+      dayPeriodTextStyle: textTheme.labelLarge,
+      dialBackgroundColor: c.field,
+      dialHandColor: c.primary,
+      dialTextColor: WidgetStateColor.resolveWith((states) =>
+          states.contains(WidgetState.selected) ? c.onPrimary : c.textPrimary),
+      dialTextStyle: textTheme.bodyLarge,
+      entryModeIconColor: c.textSecondary,
+      cancelButtonStyle: pickerCancel,
+      confirmButtonStyle: pickerConfirm,
     ),
     dividerTheme: DividerThemeData(color: c.divider, thickness: 1, space: 1),
     extensions: <ThemeExtension<dynamic>>[c],

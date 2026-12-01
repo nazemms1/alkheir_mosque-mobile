@@ -58,6 +58,10 @@ class AuthToken {
   /// أي دور إشرافي (ليس والد/طالب)
   bool get isAnyStaff => appRoles.any(AppRole.staffRoles.contains);
 
+  /// واجهة ولي الأمر/الطالب — فقط لمن ليس له دور إشرافي، لأن الباك إند
+  /// يضع teacher وما فوقه أعلى من parent/student (RoleRegistry::defaultLevels).
+  bool get isFamilyAccount => (isParent || isStudent) && !isAnyStaff;
+
   /// الاسم المعروض للدور — عند تعدد الأدوار يُعرض الأعلى صلاحيةً أولاً.
   static const List<AppRole> _displayPriority = [
     AppRole.admin,

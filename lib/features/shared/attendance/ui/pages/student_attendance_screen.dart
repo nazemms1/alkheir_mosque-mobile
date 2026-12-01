@@ -259,33 +259,38 @@ class _AttendanceDayScreenState extends ConsumerState<AttendanceDayScreen> {
                     _load();
                   },
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [
-                    ModuleCard(
-                      child: Column(
-                        children: [
-                          InfoRow(
-                              label: context.l10n.course,
-                              value: day.courseName ?? ''),
-                          InfoRow(
-                            label: context.l10n.status,
-                            value: day.status == 'open'
-                                ? context.l10n.open
-                                : context.l10n.closed,
-                          ),
-                          InfoRow(
-                              label: context.l10n.notes,
-                              value: day.notes ?? ''),
-                        ],
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: context.appColors.primaryLight,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                    children: [
+                      ModuleCard(
+                        child: Column(
+                          children: [
+                            InfoRow(
+                                label: context.l10n.course,
+                                value: day.courseName ?? ''),
+                            InfoRow(
+                              label: context.l10n.status,
+                              value: day.status == 'open'
+                                  ? context.l10n.open
+                                  : context.l10n.closed,
+                            ),
+                            InfoRow(
+                                label: context.l10n.notes,
+                                value: day.notes ?? ''),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (day.groups.isEmpty)
-                      ModuleMessage(text: context.l10n.noGroupsOnThisDay)
-                    else
-                      for (final group in day.groups)
-                        _GroupDayCard(group: group),
-                  ],
+                      if (day.groups.isEmpty)
+                        ModuleMessage(text: context.l10n.noGroupsOnThisDay)
+                      else
+                        for (final group in day.groups)
+                          _GroupDayCard(group: group),
+                    ],
+                  ),
                 ),
     );
   }

@@ -607,8 +607,8 @@ const Map<String, String> enDictionary = {
   'السماح بدورة موازية': 'Allow a parallel cycle',
   'الصرف': 'Exchange',
   'الصناديق': 'Cash boxes',
-  'الصناديق والسجل والتحويلات والطلبات':
-      'Cash boxes, ledger, transfers and requests',
+  'الطلبات والصناديق والسجل والتحويلات والصرف':
+      'Requests, cash boxes, ledger, transfers and exchange',
   'الصندوق': 'Cash box',
   'الطلبات': 'Requests',
   'العمل': 'Work',

@@ -574,7 +574,10 @@ class _PagedListState<T> extends ConsumerState<PagedList<T>> {
   @override
   void didUpdateWidget(covariant PagedList<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.reloadToken != widget.reloadToken) _controller.reset();
+    // Riverpod forbids changing a provider during build, so defer the reset.
+    if (oldWidget.reloadToken != widget.reloadToken) {
+      Future.microtask(_controller.reset);
+    }
   }
 
   Future<void> _reset() => _controller.reset();
