@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:alkheir_mosque/app/core/rbac/module_access.dart';
 import 'package:alkheir_mosque/ui/themes/app_style.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
+import 'package:alkheir_mosque/features/admin/management/ui/widgets/module_form_fields.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/module_widgets.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/pickers.dart';
 import 'package:alkheir_mosque/features/shared/quran_tests/domain/entities/quran_test_entity.dart';
@@ -225,9 +226,6 @@ class _SaberEntryScreenState extends ConsumerState<SaberEntryScreen> {
     }
 
     final hasEligibleJuz = _eligibleJuz.isNotEmpty && _selectedJuzIndex != null;
-    final juzText = hasEligibleJuz
-        ? context.l10n.juz(_eligibleJuz[_selectedJuzIndex!].juzNumber)
-        : context.l10n.noPartAvailableForTest;
 
     return ModuleScaffold(
       title: context.l10n.testEntry,
@@ -365,68 +363,50 @@ class _SaberEntryScreenState extends ConsumerState<SaberEntryScreen> {
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: context.appColors.border),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              if (hasEligibleJuz && _eligibleJuz.length > 1)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: Icon(
-                                        moduleChevronBack(context),
-                                        size: 20,
-                                        color: context.appColors.textSecondary,
-                                      ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _selectedJuzIndex =
-                                              (_selectedJuzIndex! > 0)
-                                                  ? _selectedJuzIndex! - 1
-                                                  : _eligibleJuz.length - 1;
-                                        });
-                                      },
+                          child: hasEligibleJuz && !_loadingData
+                              ? DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    value: _selectedJuzIndex,
+                                    isExpanded: true,
+                                    dropdownColor: context.appColors.card,
+                                    borderRadius: BorderRadius.circular(12),
+                                    icon: Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: context.appColors.textMuted,
                                     ),
-                                    IconButton(
-                                      icon: Icon(
-                                        moduleChevronForward(context),
-                                        size: 20,
-                                        color: context.appColors.textSecondary,
-                                      ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _selectedJuzIndex =
-                                              (_selectedJuzIndex! <
-                                                      _eligibleJuz.length - 1)
-                                                  ? _selectedJuzIndex! + 1
-                                                  : 0;
-                                        });
-                                      },
+                                    style: appTextStyle(
+                                      fontSize: FontSize.label,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.appColors.textPrimary,
                                     ),
-                                  ],
-                                )
-                              else
-                                const SizedBox.shrink(),
-                              Expanded(
-                                child: Text(
-                                  _loadingData
-                                      ? L10nGateway.current.loadingEllipsis
-                                      : juzText,
-                                  textAlign: TextAlign.start,
-                                  style: appTextStyle(
-                                    fontSize: FontSize.label,
-                                    fontWeight: hasEligibleJuz
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
-                                    color: hasEligibleJuz
-                                        ? context.appColors.textPrimary
-                                        : context.appColors.textMuted,
+                                    items: [
+                                      for (var i = 0;
+                                          i < _eligibleJuz.length;
+                                          i++)
+                                        DropdownMenuItem(
+                                          value: i,
+                                          child: Text(context.l10n
+                                              .juz(_eligibleJuz[i].juzNumber)),
+                                        ),
+                                    ],
+                                    onChanged: (i) =>
+                                        setState(() => _selectedJuzIndex = i),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
+                                )
+                              : Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Text(
+                                    _loadingData
+                                        ? L10nGateway.current.loadingEllipsis
+                                        : context.l10n.noPartAvailableForTest,
+                                    style: appTextStyle(
+                                      fontSize: FontSize.label,
+                                      fontWeight: FontWeight.w500,
+                                      color: context.appColors.textMuted,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
                         ),
                       ],
                     );
@@ -555,48 +535,10 @@ class _SaberEntryScreenState extends ConsumerState<SaberEntryScreen> {
 
                 const SizedBox(height: 24),
 
-                // Bottom Right Floppy Disk Save Button
-                Align(
-                  alignment: AlignmentDirectional.bottomStart,
-                  child: InkWell(
-                    onTap: _saving ? null : _save,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: context.appColors.primary,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: context.appColors.primary,
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: _saving
-                          ? Center(
-                              child: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: context.appColors.onPrimary,
-                                ),
-                              ),
-                            )
-                          : Icon(
-                              Icons.save_rounded,
-                              color: context.appColors.onPrimary,
-                              size: 24,
-                            ),
-                    ),
-                  ),
+                ModuleSaveButton(
+                  saving: _saving,
+                  onPressed: _save,
+                  label: context.l10n.save,
                 ),
               ],
             ),

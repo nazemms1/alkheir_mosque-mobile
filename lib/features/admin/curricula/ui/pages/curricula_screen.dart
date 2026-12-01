@@ -245,101 +245,107 @@ class _CurriculumDetailScreenState
                     _load();
                   },
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [
-                    _CurriculumBanner(
-                      title: context.l10n.myCurriculum,
-                      subtitle: [
-                        if (detail.summary.gradeLevelName != null)
-                          detail.summary.gradeLevelName!,
-                        if (detail.summary.courseName != null)
-                          detail.summary.courseName!
-                        else
-                          widget.title,
-                      ].join(' - '),
-                      onDownload: () => _downloadAllOrPicker(detail),
-                    ),
-                    ModuleCard(
-                      child: Column(
-                        children: [
-                          InfoRow(
-                              label: context.l10n.course,
-                              value: detail.summary.courseName ?? ''),
-                          InfoRow(
-                              label: context.l10n.stage,
-                              value: detail.summary.gradeLevelName ?? ''),
-                          InfoRow(
-                              label: context.l10n.numberOfGroups,
-                              value: '${detail.summary.groupsCount}'),
-                        ],
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: context.appColors.primaryLight,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                    children: [
+                      _CurriculumBanner(
+                        title: context.l10n.myCurriculum,
+                        subtitle: [
+                          if (detail.summary.gradeLevelName != null)
+                            detail.summary.gradeLevelName!,
+                          if (detail.summary.courseName != null)
+                            detail.summary.courseName!
+                          else
+                            widget.title,
+                        ].join(' - '),
+                        onDownload: () => _downloadAllOrPicker(detail),
                       ),
-                    ),
-                    if (detail.standaloneResources.isNotEmpty) ...[
-                      _SectionTitle(text: context.l10n.curriculumFiles),
-                      for (final r in detail.standaloneResources)
-                        _ResourceTile(resource: r, onDownload: _download),
-                    ],
-                    if (detail.subjects.isEmpty)
-                      ModuleMessage(
-                          text: context.l10n.noSubjectsInThisCurriculum)
-                    else
-                      for (final subject in detail.subjects) ...[
-                        _SectionTitle(text: subject.name),
-                        _SubjectLessonsTableCard(
-                          bookTitle: subject.name,
-                          lessonsCount: subject.lessons.length,
-                          onPreview: () => showRecordSheet(
-                            context,
-                            title: subject.name,
-                            subtitle: L10nGateway.current
-                                .lessons(subject.lessons.length),
-                            rows: [
-                              for (final l in subject.lessons)
-                                MapEntry(
-                                  l.name,
-                                  [
-                                    if (l.chapterNumber != null)
-                                      L10nGateway.current
-                                          .chapter((l.chapterNumber ?? '')),
-                                    if (l.pageCount != null)
-                                      L10nGateway.current
-                                          .pages((l.pageCount ?? '')),
-                                  ].join('  ·  '),
+                      ModuleCard(
+                        child: Column(
+                          children: [
+                            InfoRow(
+                                label: context.l10n.course,
+                                value: detail.summary.courseName ?? ''),
+                            InfoRow(
+                                label: context.l10n.stage,
+                                value: detail.summary.gradeLevelName ?? ''),
+                            InfoRow(
+                                label: context.l10n.numberOfGroups,
+                                value: '${detail.summary.groupsCount}'),
+                          ],
+                        ),
+                      ),
+                      if (detail.standaloneResources.isNotEmpty) ...[
+                        _SectionTitle(text: context.l10n.curriculumFiles),
+                        for (final r in detail.standaloneResources)
+                          _ResourceTile(resource: r, onDownload: _download),
+                      ],
+                      if (detail.subjects.isEmpty)
+                        ModuleMessage(
+                            text: context.l10n.noSubjectsInThisCurriculum)
+                      else
+                        for (final subject in detail.subjects) ...[
+                          _SectionTitle(text: subject.name),
+                          _SubjectLessonsTableCard(
+                            bookTitle: subject.name,
+                            lessonsCount: subject.lessons.length,
+                            onPreview: () => showRecordSheet(
+                              context,
+                              title: subject.name,
+                              subtitle: L10nGateway.current
+                                  .lessons(subject.lessons.length),
+                              rows: [
+                                for (final l in subject.lessons)
+                                  MapEntry(
+                                    l.name,
+                                    [
+                                      if (l.chapterNumber != null)
+                                        L10nGateway.current
+                                            .chapter((l.chapterNumber ?? '')),
+                                      if (l.pageCount != null)
+                                        L10nGateway.current
+                                            .pages((l.pageCount ?? '')),
+                                    ].join('  ·  '),
+                                  ),
+                              ],
+                            ),
+                            lessons: [
+                              for (int i = 0; i < subject.lessons.length; i++)
+                                _LessonTableRowData(
+                                  id: subject.lessons[i].id,
+                                  name: subject.lessons[i].name,
+                                  importanceLevel: (i % 3) + 1,
+                                  isTaught: _taughtLessonIds
+                                      .contains(subject.lessons[i].id),
+                                  onToggled: (val) {
+                                    setState(() {
+                                      if (val) {
+                                        _taughtLessonIds
+                                            .add(subject.lessons[i].id);
+                                      } else {
+                                        _taughtLessonIds
+                                            .remove(subject.lessons[i].id);
+                                      }
+                                    });
+                                    showModuleSnack(
+                                      context,
+                                      val
+                                          ? L10nGateway
+                                              .current.lessonMarkedTaught
+                                          : L10nGateway
+                                              .current.lessonUnmarkedTaught,
+                                    );
+                                  },
                                 ),
                             ],
                           ),
-                          lessons: [
-                            for (int i = 0; i < subject.lessons.length; i++)
-                              _LessonTableRowData(
-                                id: subject.lessons[i].id,
-                                name: subject.lessons[i].name,
-                                importanceLevel: (i % 3) + 1,
-                                isTaught: _taughtLessonIds
-                                    .contains(subject.lessons[i].id),
-                                onToggled: (val) {
-                                  setState(() {
-                                    if (val) {
-                                      _taughtLessonIds
-                                          .add(subject.lessons[i].id);
-                                    } else {
-                                      _taughtLessonIds
-                                          .remove(subject.lessons[i].id);
-                                    }
-                                  });
-                                  showModuleSnack(
-                                    context,
-                                    val
-                                        ? L10nGateway.current.lessonMarkedTaught
-                                        : L10nGateway
-                                            .current.lessonUnmarkedTaught,
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                      ],
-                  ],
+                        ],
+                    ],
+                  ),
                 ),
     );
   }
@@ -466,72 +472,78 @@ class _GroupCurriculumScreenState extends ConsumerState<GroupCurriculumScreen> {
                     _load();
                   },
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [
-                    _CurriculumBanner(
-                      title: context.l10n.myCurriculum,
-                      subtitle:
-                          '${widget.groupName} - ${progress.curriculumName ?? ''}',
-                      onDownload: () => showModuleSnack(
-                        context,
-                        L10nGateway.current.preparingCurriculumBooks,
-                      ),
-                    ),
-                    ModuleCard(
-                      accent: context.appColors.gold,
-                      child: Column(
-                        children: [
-                          InfoRow(
-                              label: context.l10n.curriculum,
-                              value: progress.curriculumName ?? ''),
-                          InfoRow(
-                            label: context.l10n.completionRate,
-                            value: '${progress.percentage.toStringAsFixed(1)}%',
-                          ),
-                          InfoRow(
-                            label: context.l10n.lessonsCompleted,
-                            value:
-                                '${_taughtLessonIds.length} / ${progress.total}',
-                          ),
-                        ],
-                      ),
-                    ),
-                    for (final subject in progress.subjects) ...[
-                      _SectionTitle(text: subject.name),
-                      _SubjectLessonsTableCard(
-                        bookTitle: subject.name,
-                        lessonsCount: subject.lessons.length,
-                        onPreview: () => showRecordSheet(
+              : RefreshIndicator(
+                  onRefresh: () => reloadScreenData(ref, _progressProvider),
+                  color: context.appColors.primaryLight,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                    children: [
+                      _CurriculumBanner(
+                        title: context.l10n.myCurriculum,
+                        subtitle:
+                            '${widget.groupName} - ${progress.curriculumName ?? ''}',
+                        onDownload: () => showModuleSnack(
                           context,
-                          title: subject.name,
-                          subtitle: L10nGateway.current
-                              .lessons(subject.lessons.length),
-                          rows: [
-                            for (final l in subject.lessons)
-                              MapEntry(
-                                l.name,
-                                _taughtLessonIds.contains(l.id)
-                                    ? L10nGateway.current.lessonTaught
-                                    : L10nGateway.current.notTaught,
+                          L10nGateway.current.preparingCurriculumBooks,
+                        ),
+                      ),
+                      ModuleCard(
+                        accent: context.appColors.gold,
+                        child: Column(
+                          children: [
+                            InfoRow(
+                                label: context.l10n.curriculum,
+                                value: progress.curriculumName ?? ''),
+                            InfoRow(
+                              label: context.l10n.completionRate,
+                              value:
+                                  '${progress.percentage.toStringAsFixed(1)}%',
+                            ),
+                            InfoRow(
+                              label: context.l10n.lessonsCompleted,
+                              value:
+                                  '${_taughtLessonIds.length} / ${progress.total}',
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final subject in progress.subjects) ...[
+                        _SectionTitle(text: subject.name),
+                        _SubjectLessonsTableCard(
+                          bookTitle: subject.name,
+                          lessonsCount: subject.lessons.length,
+                          onPreview: () => showRecordSheet(
+                            context,
+                            title: subject.name,
+                            subtitle: L10nGateway.current
+                                .lessons(subject.lessons.length),
+                            rows: [
+                              for (final l in subject.lessons)
+                                MapEntry(
+                                  l.name,
+                                  _taughtLessonIds.contains(l.id)
+                                      ? L10nGateway.current.lessonTaught
+                                      : L10nGateway.current.notTaught,
+                                ),
+                            ],
+                          ),
+                          lessons: [
+                            for (int i = 0; i < subject.lessons.length; i++)
+                              _LessonTableRowData(
+                                id: subject.lessons[i].id,
+                                name: subject.lessons[i].name,
+                                importanceLevel: (i % 3) + 1,
+                                isTaught: _taughtLessonIds
+                                    .contains(subject.lessons[i].id),
+                                onToggled: (val) =>
+                                    _toggleLesson(subject.lessons[i].id, val),
                               ),
                           ],
                         ),
-                        lessons: [
-                          for (int i = 0; i < subject.lessons.length; i++)
-                            _LessonTableRowData(
-                              id: subject.lessons[i].id,
-                              name: subject.lessons[i].name,
-                              importanceLevel: (i % 3) + 1,
-                              isTaught: _taughtLessonIds
-                                  .contains(subject.lessons[i].id),
-                              onToggled: (val) =>
-                                  _toggleLesson(subject.lessons[i].id, val),
-                            ),
-                        ],
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
     );
   }

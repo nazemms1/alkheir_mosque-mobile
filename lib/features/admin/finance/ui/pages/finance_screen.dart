@@ -11,110 +11,61 @@ import 'package:alkheir_mosque/ui/themes/app_style.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/features/admin/finance/domain/entities/finance_entity.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/module_widgets.dart';
-import 'package:alkheir_mosque/features/admin/finance/ui/pages/finance_forms.dart';
 
-enum _FinanceTab { overview, ledger, transfers, exchanges, requests }
-
-/// شاشة المالية: نظرة عامة على الصناديق، والسجل، والتحويلات، والصرف، والطلبات.
+/// شاشة المالية الوحيدة في الموبايل: طلبات السحب والإضافة، والملخص والصناديق،
+/// والسجل، والتحويلات، وصرف العملات (عرض فقط، بلا تسوية أو تحويل أو صرف).
 /// كل تبويب يظهر فقط إذا كانت صلاحيته موجودة في تسجيل الدخول.
-class FinanceScreen extends ConsumerStatefulWidget {
+class FinanceScreen extends StatefulWidget {
   final AuthToken token;
 
   const FinanceScreen({super.key, required this.token});
 
   @override
-  ConsumerState<FinanceScreen> createState() => _FinanceScreenState();
+  State<FinanceScreen> createState() => _FinanceScreenState();
 }
 
-class _FinanceScreenState extends ConsumerState<FinanceScreen>
-    with TickerProviderStateMixin {
-  late final _service = ref.read(financeActionsControllerProvider.notifier);
-  late final List<_FinanceTab> _tabs;
-  late final TabController _tabCtrl;
-
-  /// يتغير عند أي عملية مالية ناجحة فتتحدث كل القوائم معاً.
-  int _reloadToken = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    final t = widget.token;
-    _tabs = [
-      if (ModuleAccess.canViewFinanceSummary(t)) _FinanceTab.overview,
-      if (ModuleAccess.canViewCashBoxes(t)) _FinanceTab.ledger,
-      if (ModuleAccess.canViewCashBoxes(t)) _FinanceTab.transfers,
-      if (ModuleAccess.canViewExchanges(t)) _FinanceTab.exchanges,
-      if (ModuleAccess.canViewFinanceRequests(t)) _FinanceTab.requests,
-    ];
-    _tabCtrl =
-        TabController(length: _tabs.isEmpty ? 1 : _tabs.length, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabCtrl.dispose();
-    super.dispose();
-  }
-
-  void _onChanged() => setState(() => _reloadToken++);
-
-  String _tabLabel(_FinanceTab tab) => switch (tab) {
-        _FinanceTab.overview => L10nGateway.current.overview,
-        _FinanceTab.ledger => L10nGateway.current.ledger,
-        _FinanceTab.transfers => L10nGateway.current.transfers,
-        _FinanceTab.exchanges => L10nGateway.current.exchange,
-        _FinanceTab.requests => L10nGateway.current.requests,
-      };
-
-  Widget _buildTab(_FinanceTab tab) {
-    switch (tab) {
-      case _FinanceTab.overview:
-        return _OverviewTab(
-          token: widget.token,
-          service: _service,
-          reloadToken: _reloadToken,
-          onChanged: _onChanged,
-        );
-      case _FinanceTab.ledger:
-        return _LedgerTab(
-          service: _service,
-          reloadToken: _reloadToken,
-        );
-      case _FinanceTab.transfers:
-        return _TransfersTab(service: _service, reloadToken: _reloadToken);
-      case _FinanceTab.exchanges:
-        return _ExchangesTab(service: _service, reloadToken: _reloadToken);
-      case _FinanceTab.requests:
-        return _RequestsTab(service: _service, reloadToken: _reloadToken);
-    }
-  }
-
+class _FinanceScreenState extends State<FinanceScreen> {
   @override
   Widget build(BuildContext context) {
-    if (_tabs.isEmpty) {
+    final t = widget.token;
+    final requestTypes = [
+      if (ModuleAccess.canViewPullRequests(t)) 'pull',
+      if (ModuleAccess.canViewRevenueRequests(t)) 'revenue',
+    ];
+    final tabs = <(String, Widget)>[
+      if (requestTypes.isNotEmpty)
+        (context.l10n.requests, _RequestsTab(types: requestTypes)),
+      if (ModuleAccess.canViewFinanceSummary(t))
+        (context.l10n.overview, _OverviewTab(requestTypes: requestTypes)),
+      if (ModuleAccess.canViewLedger(t)) (context.l10n.ledger, const _LedgerTab()),
+      if (ModuleAccess.canViewLedger(t))
+        (context.l10n.transfers, const _TransfersTab()),
+      if (ModuleAccess.canViewExchanges(t))
+        (context.l10n.exchange, const _ExchangesTab()),
+    ];
+    if (tabs.isEmpty) {
       return ModuleScaffold(
         title: L10nGateway.current.finance,
         body: const ModuleAccessDenied(),
       );
     }
-    return ModuleScaffold(
-      title: context.l10n.finance,
-      bottom: _tabs.length > 1
-          ? TabBar(
-              controller: _tabCtrl,
-              isScrollable: true,
-              indicatorColor: Colors.white,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              labelStyle: appTextStyle(fontWeight: FontWeight.w700),
-              unselectedLabelStyle: appTextStyle(),
-              tabs: [for (final tab in _tabs) Tab(text: _tabLabel(tab))],
-            )
-          : null,
-      body: TabBarView(
-        controller: _tabCtrl,
-        physics: _tabs.length > 1 ? null : const NeverScrollableScrollPhysics(),
-        children: [for (final tab in _tabs) _buildTab(tab)],
+    return DefaultTabController(
+      length: tabs.length,
+      child: ModuleScaffold(
+        title: context.l10n.finance,
+        bottom: tabs.length > 1
+            ? TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                indicatorColor: Colors.white,
+                labelColor: Colors.white,
+                unselectedLabelColor: Colors.white70,
+                labelStyle: appTextStyle(fontWeight: FontWeight.w700),
+                unselectedLabelStyle: appTextStyle(),
+                tabs: [for (final tab in tabs) Tab(text: tab.$1)],
+              )
+            : null,
+        body: TabBarView(children: [for (final tab in tabs) tab.$2]),
       ),
     );
   }
@@ -156,17 +107,10 @@ String ledgerTypeLabel(String type) => switch (type) {
 // ─── نظرة عامة ─────────────────────────────────────────────────────────────────
 
 class _OverviewTab extends ConsumerStatefulWidget {
-  final AuthToken token;
-  final FinanceActionsController service;
-  final int reloadToken;
-  final VoidCallback onChanged;
+  /// أنواع الطلبات المعروضة في عدّاد الطلبات المعلّقة.
+  final List<String> requestTypes;
 
-  const _OverviewTab({
-    required this.token,
-    required this.service,
-    required this.reloadToken,
-    required this.onChanged,
-  });
+  const _OverviewTab({required this.requestTypes});
 
   @override
   ConsumerState<_OverviewTab> createState() => _OverviewTabState();
@@ -183,28 +127,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
   bool get _loading => ref.watch(_loadProvider).isLoading;
   Object? get _error => ref.watch(_loadProvider).error;
 
-  @override
-  void didUpdateWidget(covariant _OverviewTab oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.reloadToken != widget.reloadToken) _refresh();
-  }
-
-  Future<void> _load() => reloadScreenData(ref, _loadProvider);
-
-  void _refresh() {
-    _load();
-  }
-
-  Future<void> _openForm(CashAction action) async {
-    final boxes = _summary?.cashBoxes ?? const <CashBoxBalance>[];
-    final saved = await showCashForm(context, action: action, boxes: boxes);
-    if (saved == true) {
-      widget.onChanged();
-      if (mounted) {
-        showModuleSnack(context, L10nGateway.current.transactionSaved);
-      }
-    }
-  }
+  Future<void> _refresh() => reloadScreenData(ref, _loadProvider);
 
   @override
   Widget build(BuildContext context) {
@@ -220,40 +143,16 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
         onRetry: _refresh,
       );
     }
-    final t = widget.token;
-    final canAct = ModuleAccess.canViewCashBoxes(t);
+    final pending = {
+      for (final e in summary.pendingRequests.entries)
+        if (widget.requestTypes.contains(e.key)) e.key: e.value,
+    };
     return RefreshIndicator(
-      onRefresh: () async => _refresh(),
+      onRefresh: _refresh,
       color: context.appColors.primaryLight,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
         children: [
-          if (canAct)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (ModuleAccess.canAdjustCash(t))
-                  _ActionChipButton(
-                    icon: Icons.tune_rounded,
-                    label: context.l10n.adjust,
-                    onTap: () => _openForm(CashAction.adjustment),
-                  ),
-                if (ModuleAccess.canTransferCash(t))
-                  _ActionChipButton(
-                    icon: Icons.swap_horiz_rounded,
-                    label: context.l10n.transfer,
-                    onTap: () => _openForm(CashAction.transfer),
-                  ),
-                if (ModuleAccess.canCreateExchange(t))
-                  _ActionChipButton(
-                    icon: Icons.currency_exchange_rounded,
-                    label: context.l10n.currencyExchange,
-                    onTap: () => _openForm(CashAction.exchange),
-                  ),
-              ],
-            ),
-          if (canAct) const SizedBox(height: 14),
           _SectionTitle(text: context.l10n.totalsByCurrency),
           if (summary.totals.isEmpty)
             ModuleCard(
@@ -274,13 +173,13 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
                 ],
               ),
             ),
-          if (summary.pendingRequests.isNotEmpty) ...[
+          if (pending.isNotEmpty) ...[
             _SectionTitle(text: context.l10n.pendingRequests),
             ModuleCard(
               accent: context.appColors.warning,
               child: Column(
                 children: [
-                  for (final entry in summary.pendingRequests.entries)
+                  for (final entry in pending.entries)
                     _BalanceLine(
                       label: requestTypeLabel(entry.key),
                       code: '',
@@ -299,27 +198,6 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
             for (final box in summary.cashBoxes) _CashBoxCard(box: box),
         ],
       ),
-    );
-  }
-}
-
-class _ActionChipButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ActionChipButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.tonalIcon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: Text(label, style: appTextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -462,10 +340,7 @@ class _CashBoxCard extends StatelessWidget {
 // ─── السجل ─────────────────────────────────────────────────────────────────────
 
 class _LedgerTab extends ConsumerStatefulWidget {
-  final FinanceActionsController service;
-  final int reloadToken;
-
-  const _LedgerTab({required this.service, required this.reloadToken});
+  const _LedgerTab();
 
   @override
   ConsumerState<_LedgerTab> createState() => _LedgerTabState();
@@ -478,7 +353,7 @@ class _LedgerTabState extends ConsumerState<_LedgerTab> {
   @override
   Widget build(BuildContext context) {
     return PagedList<LedgerEntry>(
-      reloadToken: widget.reloadToken + _filterToken,
+      reloadToken: _filterToken,
       emptyText: context.l10n.noLedgerEntries,
       header: _FilterBar(
         options: {
@@ -618,18 +493,15 @@ class _LedgerCard extends StatelessWidget {
   }
 }
 
-// ─── التحويلات والصرف والطلبات ───────────────────────────────────────────────
+// ─── التحويلات والصرف ─────────────────────────────────────────────────────────
 
-class _TransfersTab extends StatelessWidget {
-  final FinanceActionsController service;
-  final int reloadToken;
-
-  const _TransfersTab({required this.service, required this.reloadToken});
+class _TransfersTab extends ConsumerWidget {
+  const _TransfersTab();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final service = ref.read(financeActionsControllerProvider.notifier);
     return PagedList<CashBoxTransfer>(
-      reloadToken: reloadToken,
       emptyText: context.l10n.noTransfers,
       fetch: (page) => service.query((r) => r.transfers(page: page)),
       itemBuilder: (context, transfer, _) {
@@ -663,16 +535,13 @@ class _TransfersTab extends StatelessWidget {
   }
 }
 
-class _ExchangesTab extends StatelessWidget {
-  final FinanceActionsController service;
-  final int reloadToken;
-
-  const _ExchangesTab({required this.service, required this.reloadToken});
+class _ExchangesTab extends ConsumerWidget {
+  const _ExchangesTab();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final service = ref.read(financeActionsControllerProvider.notifier);
     return PagedList<CurrencyExchange>(
-      reloadToken: reloadToken,
       emptyText: context.l10n.noExchanges,
       fetch: (page) => service.query((r) => r.exchanges(page: page)),
       itemBuilder: (context, exchange, _) {
@@ -709,26 +578,43 @@ class _ExchangesTab extends StatelessWidget {
   }
 }
 
-class _RequestsTab extends ConsumerStatefulWidget {
-  final FinanceActionsController service;
-  final int reloadToken;
+// ─── الطلبات ───────────────────────────────────────────────────────────────────
 
-  const _RequestsTab({required this.service, required this.reloadToken});
+class _RequestsTab extends ConsumerStatefulWidget {
+  /// أنواع الطلبات المسموح للحساب برؤيتها: `pull` (سحب) و/أو `revenue` (إضافة).
+  final List<String> types;
+
+  const _RequestsTab({required this.types});
 
   @override
   ConsumerState<_RequestsTab> createState() => _RequestsTabState();
 }
 
 class _RequestsTabState extends ConsumerState<_RequestsTab> {
+  late String _type = widget.types.first;
   String? _status;
   int _filterToken = 0;
 
   @override
   Widget build(BuildContext context) {
     return PagedList<FinanceRequestItem>(
-      reloadToken: widget.reloadToken + _filterToken,
+      reloadToken: _filterToken,
       emptyText: context.l10n.noRequests,
-      header: _FilterBar(
+      header: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.types.length > 1)
+            _FilterBar(
+              options: {
+                for (final type in widget.types) type: requestTypeLabel(type),
+              },
+              selected: _type,
+              onSelected: (value) => setState(() {
+                _type = value!;
+                _filterToken++;
+              }),
+            ),
+          _FilterBar(
         options: {
           null: L10nGateway.current.all,
           'pending': L10nGateway.current.pending2,
@@ -737,14 +623,16 @@ class _RequestsTabState extends ConsumerState<_RequestsTab> {
           'settled': L10nGateway.current.settled,
         },
         selected: _status,
-        onSelected: (value) => setState(() {
-          _status = value;
-          _filterToken++;
-        }),
+            onSelected: (value) => setState(() {
+              _status = value;
+              _filterToken++;
+            }),
+          ),
+        ],
       ),
       fetch: (page) => ref
           .read(financeActionsControllerProvider.notifier)
-          .query((r) => r.requests(page: page, status: _status)),
+          .query((r) => r.requests(page: page, type: _type, status: _status)),
       itemBuilder: (context, request, _) {
         final color = _requestStatusColor(context, request.status);
         final amount =

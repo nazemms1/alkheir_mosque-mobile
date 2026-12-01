@@ -79,67 +79,72 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen>
 
     return FadeTransition(
       opacity: _fade,
-      child: CustomScrollView(
-        shrinkWrap: widget.shrinkWrap,
-        physics: widget.shrinkWrap
-            ? const NeverScrollableScrollPhysics()
-            : const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _SummaryHero(
-              present: present,
-              absent: absent,
-              late: late,
-              excused: excused,
-              excusedEarlyDep: excusedEarlyDep,
-              excusedAbsence: excusedAbsence,
-              total: total,
-              rate: rate,
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-            sliver: SliverToBoxAdapter(
-              child: _FilterStrip(
-                selected: _filter,
-                onSelect: (s) => setState(() => _filter = s),
-              )
-                  .animate()
-                  .fadeIn(delay: 200.ms)
-                  .slideY(begin: 0.05, end: 0, delay: 200.ms),
-            ),
-          ),
-          if (_loadingApi)
-            const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_filtered.isEmpty)
-            SliverFillRemaining(
-              child: Center(
-                child: _EmptyState(
-                  icon: Icons.event_available_rounded,
-                  text: context.l10n.noRecordsMatchThisFilter,
-                ),
+      child: RefreshIndicator(
+        onRefresh: () => ref.refresh(_provider.future),
+        color: context.appColors.primaryLight,
+        child: CustomScrollView(
+          shrinkWrap: widget.shrinkWrap,
+          physics: widget.shrinkWrap
+              ? const NeverScrollableScrollPhysics()
+              : const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+          slivers: [
+            SliverToBoxAdapter(
+              child: _SummaryHero(
+                present: present,
+                absent: absent,
+                late: late,
+                excused: excused,
+                excusedEarlyDep: excusedEarlyDep,
+                excusedAbsence: excusedAbsence,
+                total: total,
+                rate: rate,
               ),
-            )
-          else
+            ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (_, i) => _AttendanceTile(record: _filtered[i])
-                      .animate()
-                      .fadeIn(delay: (250 + i * 40).ms, duration: 350.ms)
-                      .slideX(
-                          begin: 0.04,
-                          end: 0,
-                          delay: (250 + i * 40).ms,
-                          duration: 350.ms),
-                  childCount: _filtered.length,
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+              sliver: SliverToBoxAdapter(
+                child: _FilterStrip(
+                  selected: _filter,
+                  onSelect: (s) => setState(() => _filter = s),
+                )
+                    .animate()
+                    .fadeIn(delay: 200.ms)
+                    .slideY(begin: 0.05, end: 0, delay: 200.ms),
               ),
             ),
-        ],
+            if (_loadingApi)
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_filtered.isEmpty)
+              SliverFillRemaining(
+                child: Center(
+                  child: _EmptyState(
+                    icon: Icons.event_available_rounded,
+                    text: context.l10n.noRecordsMatchThisFilter,
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (_, i) => _AttendanceTile(record: _filtered[i])
+                        .animate()
+                        .fadeIn(delay: (250 + i * 40).ms, duration: 350.ms)
+                        .slideX(
+                            begin: 0.04,
+                            end: 0,
+                            delay: (250 + i * 40).ms,
+                            duration: 350.ms),
+                    childCount: _filtered.length,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -77,64 +77,69 @@ class _SabrScreenState extends ConsumerState<SabrScreen>
 
     return FadeTransition(
       opacity: _fade,
-      child: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _SabrHero(
-                    total: widget.records.length,
-                    passed: passed,
-                    avgScore: avgScore)
-                .animate()
-                .fadeIn(duration: 500.ms)
-                .slideY(
-                    begin: -0.03,
-                    end: 0,
-                    duration: 500.ms,
-                    curve: Curves.easeOut),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            sliver: SliverToBoxAdapter(
-              child: _FilterStrip(
-                      current: _filter,
-                      onSelect: (t) => setState(() => _filter = t))
+      child: RefreshIndicator(
+        onRefresh: () => reloadScreenData(ref, _testsProvider),
+        color: context.appColors.primaryLight,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics()),
+          slivers: [
+            SliverToBoxAdapter(
+              child: _SabrHero(
+                      total: widget.records.length,
+                      passed: passed,
+                      avgScore: avgScore)
                   .animate()
-                  .fadeIn(delay: 150.ms, duration: 400.ms)
-                  .slideY(begin: 0.05, end: 0, delay: 150.ms),
+                  .fadeIn(duration: 500.ms)
+                  .slideY(
+                      begin: -0.03,
+                      end: 0,
+                      duration: 500.ms,
+                      curve: Curves.easeOut),
             ),
-          ),
-          if (_loadingApi)
-            const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (records.isEmpty)
-            SliverFillRemaining(
-              child: Center(
-                child: Text(context.l10n.noTestRecords,
-                    style: TextStyle(
-                        fontFamily: 'Dubai',
-                        color: context.appColors.textMuted)),
-              ),
-            )
-          else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (_, i) => _SabrCard(record: records[i])
-                      .animate()
-                      .fadeIn(delay: (200 + i * 60).ms, duration: 380.ms)
-                      .slideX(
-                          begin: 0.04,
-                          end: 0,
-                          delay: (200 + i * 60).ms,
-                          duration: 380.ms),
-                  childCount: records.length,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: _FilterStrip(
+                        current: _filter,
+                        onSelect: (t) => setState(() => _filter = t))
+                    .animate()
+                    .fadeIn(delay: 150.ms, duration: 400.ms)
+                    .slideY(begin: 0.05, end: 0, delay: 150.ms),
+              ),
+            ),
+            if (_loadingApi)
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (records.isEmpty)
+              SliverFillRemaining(
+                child: Center(
+                  child: Text(context.l10n.noTestRecords,
+                      style: TextStyle(
+                          fontFamily: 'Dubai',
+                          color: context.appColors.textMuted)),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (_, i) => _SabrCard(record: records[i])
+                        .animate()
+                        .fadeIn(delay: (200 + i * 60).ms, duration: 380.ms)
+                        .slideX(
+                            begin: 0.04,
+                            end: 0,
+                            delay: (200 + i * 60).ms,
+                            duration: 380.ms),
+                    childCount: records.length,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

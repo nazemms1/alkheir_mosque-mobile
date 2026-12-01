@@ -16,7 +16,7 @@ import 'package:alkheir_mosque/features/shared/students/domain/entities/student_
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/di/di_locator.dart';
 import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
-import 'package:alkheir_mosque/features/shared/main/ui/widgets/app_drawer.dart';
+import 'package:alkheir_mosque/features/shared/main/ui/widgets/profile_page.dart';
 import 'package:alkheir_mosque/ui/widgets/app_feedback.dart';
 import 'package:alkheir_mosque/ui/widgets/geometric_pattern.dart';
 import 'package:alkheir_mosque/app/core/config/support_contact.dart';
@@ -33,8 +33,10 @@ class _MainShellState extends ConsumerState<MainShell>
     with TickerProviderStateMixin {
   int _currentIndex = 0;
   int _selectedChildIndex = 0;
+
+  /// مسافة سحب الرجوع من حافة الشاشة (موجبة باتجاه الرجوع).
+  double _edgeDrag = 0;
   static const _maxBarItems = 4;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   /// لوحة ولي الأمر/الطالب؛ لا شيء يُحمَّل لبقية الأدوار.
   late final _dashboardProvider = screenDataProvider(_loadData);
@@ -44,8 +46,11 @@ class _MainShellState extends ConsumerState<MainShell>
       ref.watch(_dashboardProvider).valueOrNull?.profile;
   ParentSummary? get _parentSummary =>
       ref.watch(_dashboardProvider).valueOrNull?.summary;
+  // A pull-to-refresh keeps the shell on screen; only the first load blocks it.
   bool get _loading =>
-      _isParentOrStudent && ref.watch(_dashboardProvider).isLoading;
+      _isParentOrStudent &&
+      ref.watch(_dashboardProvider).isLoading &&
+      !ref.watch(_dashboardProvider).hasValue;
   String? get _error {
     final e = ref.watch(_dashboardProvider).error;
     return e == null ? null : errorText(e);
@@ -130,12 +135,7 @@ class _MainShellState extends ConsumerState<MainShell>
     setState(() => _currentIndex = index);
   }
 
-  void _openDrawer() {
-    HapticFeedback.selectionClick();
-    _scaffoldKey.currentState?.openDrawer();
-  }
-
-  void _openAccountFromDrawer() {
+  void _openAccount() {
     context.push(AppRoutes.accountRoute);
   }
 
@@ -196,9 +196,6 @@ class _MainShellState extends ConsumerState<MainShell>
       builder: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
         return Dialog(
-          backgroundColor: scheme.surface,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
             child: Column(
@@ -240,8 +237,6 @@ class _MainShellState extends ConsumerState<MainShell>
                         onPressed: () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
                         ),
                         child: Text(
                           L10nGateway.current.cancel,
@@ -263,8 +258,6 @@ class _MainShellState extends ConsumerState<MainShell>
                         style: FilledButton.styleFrom(
                           backgroundColor: context.appColors.error,
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
                         ),
                         child: Text(
                           L10nGateway.current.signOut,
@@ -294,8 +287,7 @@ class _MainShellState extends ConsumerState<MainShell>
     setState(() => _selectedChildIndex = index);
   }
 
-  bool get _isParentOrStudent =>
-      widget.token.isParent || widget.token.isStudent;
+  bool get _isParentOrStudent => widget.token.isFamilyAccount;
 
   /// كل حساب ليس ولي أمر/طالب يُعامل كحساب طاقم (ملف إداري بلا بيانات أبناء).
   bool get _isStaff => !_isParentOrStudent;
@@ -312,6 +304,7 @@ class _MainShellState extends ConsumerState<MainShell>
         selectedChildIndex: _selectedChildIndex,
         onChildSelected: _onChildSelected,
         onTabChange: _changeTab,
+        onRefresh: () => reloadScreenData(ref, _dashboardProvider),
       );
 
   @override
@@ -354,58 +347,102 @@ class _MainShellState extends ConsumerState<MainShell>
       );
     }
     final ctx = _tabContext;
-    final safeIndex = _currentIndex.clamp(0, tabs.length - 1);
-    // الشريط السفلي 4 عناصر كحدّ أقصى: إذا زادت التبويبات تظهر 3 منها و"المزيد"
-    // الذي يفتح القائمة الجانبية، وتبقى كل الصفحات متاحة من الدرج.
-    final overflow = tabs.length > _maxBarItems;
-    final directCount = overflow ? _maxBarItems - 1 : tabs.length;
+    // صفحة الملف الشخصي تأتي بعد التبويبات في الـ IndexedStack.
+    final profileIndex = tabs.length;
+    final safeIndex = _currentIndex.clamp(0, profileIndex);
+    // الشريط السفلي 4 عناصر كحدّ أقصى: حتى 3 تبويبات ثم "الملف الشخصي"، وبقية
+    // التبويبات متاحة من صفحة الملف الشخصي.
+    final directCount = tabs.length.clamp(0, _maxBarItems - 1);
     final navItems = [
       for (final t in tabs.take(directCount))
         _NavConfig(icon: t.icon, activeIcon: t.activeIcon, label: t.label),
-      if (overflow)
-        _NavConfig(
-          icon: Icons.apps_outlined,
-          activeIcon: Icons.apps_rounded,
-          label: context.l10n.more,
-        ),
-    ];
-    final navIndex =
-        safeIndex < directCount ? safeIndex : (overflow ? directCount : 0);
-
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      extendBody: true,
-      appBar: _buildAppBar(tabs, safeIndex),
-      drawer: AppDrawer(
-        token: widget.token,
-        userName: widget.token.user?.name ?? '',
-        roleLabel: widget.token.displayRole,
-        tabs: tabs,
-        overflowFrom: directCount,
-        activeIndex: safeIndex,
-        onPageSelected: _changeTab,
-        onAccount: _openAccountFromDrawer,
-        onLogout: _confirmLogout,
+      _NavConfig(
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        label: context.l10n.profile,
       ),
-      body: IndexedStack(
-          key: ValueKey(_selectedChildIndex),
-          index: safeIndex,
-          children: tabs.map((t) => t.builder(ctx)).toList()),
-      // تبويب واحد لا يحتاج شريط تنقل (NavigationBar يتطلب عنصرين على الأقل).
-      bottomNavigationBar: navItems.length < 2
-          ? null
-          : _PremiumNavBar(
-              items: navItems,
-              currentIndex: navIndex,
-              onTap: (i) =>
-                  overflow && i == directCount ? _openDrawer() : _changeTab(i),
+    ];
+    // التبويبات الفائضة تُفتح من الملف الشخصي فيبقى عنصره محدداً.
+    final navIndex = safeIndex < directCount ? safeIndex : directCount;
+    // صفحة فُتحت من الملف الشخصي: زر الرجوع يعيد إليه بدل الخروج من التطبيق.
+    final openedFromProfile =
+        safeIndex >= directCount && safeIndex < profileIndex;
+    void backToProfile() => _changeTab(profileIndex);
+
+    return PopScope(
+      canPop: !openedFromProfile,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) backToProfile();
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        extendBody: true,
+        appBar: _buildAppBar(tabs, safeIndex,
+            onBack: openedFromProfile ? backToProfile : null),
+        body: Stack(
+          children: [
+            IndexedStack(
+              key: ValueKey(_selectedChildIndex),
+              index: safeIndex,
+              children: [
+                ...tabs.map((t) => t.builder(ctx)),
+                ProfilePage(
+                  token: widget.token,
+                  userName: widget.token.user?.name ?? '',
+                  roleLabel: widget.token.displayRole,
+                  tabs: tabs,
+                  overflowFrom: directCount,
+                  activeIndex: safeIndex,
+                  onPageSelected: _changeTab,
+                  onAccount: _openAccount,
+                  onLogout: _confirmLogout,
+                ),
+              ],
             ),
+            // سحب من حافة البداية للرجوع، مثل إيماءة الرجوع في iOS.
+            if (openedFromProfile)
+              Positioned.directional(
+                textDirection: Directionality.of(context),
+                start: 0,
+                top: 0,
+                bottom: 0,
+                width: 20,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragStart: (_) => _edgeDrag = 0,
+                  onHorizontalDragUpdate: (d) => _edgeDrag +=
+                      Directionality.of(context) == TextDirection.rtl
+                          ? -d.delta.dx
+                          : d.delta.dx,
+                  onHorizontalDragEnd: (d) {
+                    final v = (d.primaryVelocity ?? 0) *
+                        (Directionality.of(context) == TextDirection.rtl
+                            ? -1
+                            : 1);
+                    if (_edgeDrag > 80 || v > 500) backToProfile();
+                  },
+                ),
+              ),
+          ],
+        ),
+        // صفحة مفتوحة من الملف الشخصي تُعرض كصفحة مستقلة بلا شريط سفلي.
+        bottomNavigationBar: openedFromProfile
+            ? null
+            : _PremiumNavBar(
+                items: navItems,
+                currentIndex: navIndex,
+                onTap: (i) => _changeTab(i == directCount ? profileIndex : i),
+              ),
+      ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(List<AppTab> tabs, int index) {
-    final titles = tabs.map((t) => t.effectiveTitle).toList();
+  PreferredSizeWidget _buildAppBar(List<AppTab> tabs, int index,
+      {VoidCallback? onBack}) {
+    final titles = [
+      ...tabs.map((t) => t.effectiveTitle),
+      context.l10n.profile,
+    ];
 
     return PreferredSize(
       preferredSize: const Size.fromHeight(72),
@@ -444,12 +481,15 @@ class _MainShellState extends ConsumerState<MainShell>
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      _HeaderButton(
-                        icon: Icons.menu_rounded,
-                        tooltip: L10nGateway.current.menu,
-                        onTap: _openDrawer,
-                      ),
-                      const SizedBox(width: 12),
+                      if (onBack != null) ...[
+                        _HeaderButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          onTap: onBack,
+                        ),
+                        const SizedBox(width: 10),
+                      ],
                       // Current page title (pill)
                       Expanded(
                         child: Container(
@@ -574,203 +614,184 @@ class _UserProfileSheet extends ConsumerWidget {
         data.children.fold<int>(
             0, (s, c) => s + c.memorizationProgress.totalPagesMemorized);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(top: BorderSide(color: c.border, width: 1.5)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 6),
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: c.border,
-                  borderRadius: BorderRadius.circular(2.5),
+    return AppSheetSurface(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 16, 6),
+            child: Row(
+              children: [
+                Text(
+                  context.l10n.profile,
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: FontSize.title,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Dubai',
+                  ),
                 ),
-              ),
+                const Spacer(),
+                AdminSheetCloseButton(
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 2, 16, 6),
-              child: Row(
-                children: [
-                  Text(
-                    context.l10n.profile,
-                    style: TextStyle(
-                      color: c.textPrimary,
-                      fontSize: FontSize.title,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Dubai',
-                    ),
-                  ),
-                  const Spacer(),
-                  AdminSheetCloseButton(
-                    onTap: () => Navigator.pop(context),
-                  ),
+          ),
+          // Hero section
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  context.appColors.surfaceDeepGreen,
+                  context.appColors.brandDeep,
+                  context.appColors.brandGreen
                 ],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
               ),
+              borderRadius: BorderRadius.circular(24),
             ),
-            // Hero section
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    context.appColors.surfaceDeepGreen,
-                    context.appColors.brandDeep,
-                    context.appColors.brandGreen
-                  ],
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                ),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.15),
-                      border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.3)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        displayInitials,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: FontSize.headlineLarge,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Dubai',
-                        ),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.15),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                  ),
+                  child: Center(
+                    child: Text(
+                      displayInitials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: FontSize.headlineLarge,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Dubai',
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          displayName,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: FontSize.bodyLarge,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Dubai',
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25)),
+                        ),
+                        child: Text(
+                          displayGroup,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: FontSize.bodyLarge,
-                            fontWeight: FontWeight.w700,
+                            fontSize: FontSize.caption,
                             fontFamily: 'Dubai',
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.25)),
-                          ),
-                          child: Text(
-                            displayGroup,
-                            style: const TextStyle(
-                              color: Colors.white,
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.badge_rounded,
+                              color: Colors.white.withValues(alpha: 0.6),
+                              size: 13),
+                          const SizedBox(width: 4),
+                          Text(
+                            displayId,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.65),
                               fontSize: FontSize.caption,
                               fontFamily: 'Dubai',
+                              letterSpacing: 0.5,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(Icons.badge_rounded,
-                                color: Colors.white.withValues(alpha: 0.6),
-                                size: 13),
-                            const SizedBox(width: 4),
-                            Text(
-                              displayId,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.65),
-                                fontSize: FontSize.caption,
-                                fontFamily: 'Dubai',
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            // Quick stats row — totals across all children
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _SheetStat(
-                      label: context.l10n.totalPoints,
-                      value: '$totalPoints',
-                      icon: Icons.star_rounded,
-                      color: c.goldText),
-                  const SizedBox(width: 10),
-                  _SheetStat(
-                      label: context.l10n.numberOfChildren,
-                      value: '$childrenCount',
-                      icon: Icons.group_rounded,
-                      color: c.primary),
-                  const SizedBox(width: 10),
-                  _SheetStat(
-                      label: context.l10n.totalPages,
-                      value: '$totalMemorized',
-                      icon: Icons.menu_book_rounded,
-                      color: c.goldText),
-                ],
-              ),
+          ),
+          const SizedBox(height: 16),
+          // Quick stats row — totals across all children
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _SheetStat(
+                    label: context.l10n.totalPoints,
+                    value: '$totalPoints',
+                    icon: Icons.star_rounded,
+                    color: c.goldText),
+                const SizedBox(width: 10),
+                _SheetStat(
+                    label: context.l10n.numberOfChildren,
+                    value: '$childrenCount',
+                    icon: Icons.group_rounded,
+                    color: c.primary),
+                const SizedBox(width: 10),
+                _SheetStat(
+                    label: context.l10n.totalPages,
+                    value: '$totalMemorized',
+                    icon: Icons.menu_book_rounded,
+                    color: c.goldText),
+              ],
             ),
-            const SizedBox(height: 16),
-            // Menu items
-            _SheetMenuItem(
-              icon: Icons.person_rounded,
-              label: context.l10n.accountDetails,
-              subtitle: context.l10n.parentStudentInformation,
-              color: c.primary,
-              onTap: () => _openAccount(context),
-            ),
-            _SheetMenuItem(
-              icon: Icons.help_rounded,
-              label: context.l10n.helpSupport,
-              subtitle: context.l10n.contactTheMosqueAdministration,
-              color: c.primary,
-              onTap: () => openSupportWhatsApp(context),
-            ),
-            _ThemeToggleItem(isDark: isDark),
-            const _LanguageToggleItem(),
-            const SizedBox(height: 8),
-            // Divider
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Divider(color: c.divider, height: 1),
-            ),
-            const SizedBox(height: 8),
-            // Logout
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: _LogoutButton(onTap: onLogout),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          // Menu items
+          _SheetMenuItem(
+            icon: Icons.person_rounded,
+            label: context.l10n.accountDetails,
+            subtitle: context.l10n.parentStudentInformation,
+            color: c.primary,
+            onTap: () => _openAccount(context),
+          ),
+          _SheetMenuItem(
+            icon: Icons.help_rounded,
+            label: context.l10n.helpSupport,
+            subtitle: context.l10n.contactTheMosqueAdministration,
+            color: c.primary,
+            onTap: () => openSupportWhatsApp(context),
+          ),
+          _ThemeToggleItem(isDark: isDark),
+          const _LanguageToggleItem(),
+          const SizedBox(height: 8),
+          // Divider
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Divider(color: c.divider, height: 1),
+          ),
+          const SizedBox(height: 8),
+          // Logout
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: _LogoutButton(onTap: onLogout),
+          ),
+        ],
       ),
     );
   }
@@ -1076,99 +1097,81 @@ class _StaffProfileSheet extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = token.user;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
+    return AppSheetSurface(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
-                    color: scheme.onSurface.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(3),
+                    shape: BoxShape.circle,
+                    color: scheme.primary.withValues(alpha: 0.12),
                   ),
+                  child: Icon(Icons.admin_panel_settings_rounded,
+                      color: scheme.primary, size: 30),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: scheme.primary.withValues(alpha: 0.12),
-                    ),
-                    child: Icon(Icons.admin_panel_settings_rounded,
-                        color: scheme.primary, size: 30),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? context.l10n.manager,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: appTextStyle(
-                            fontSize: FontSize.headlineSmall,
-                            fontWeight: FontWeight.w800,
-                            color: scheme.onSurface,
-                          ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.name ?? context.l10n.manager,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appTextStyle(
+                          fontSize: FontSize.headlineSmall,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
                         ),
-                        const SizedBox(height: 4),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        token.displayRole,
+                        style: appTextStyle(
+                          fontSize: FontSize.caption,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      if (user?.username.isNotEmpty == true) ...[
+                        const SizedBox(height: 2),
                         Text(
-                          token.displayRole,
+                          user!.username,
                           style: appTextStyle(
                             fontSize: FontSize.caption,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
+                            color: context.appColors.textMuted,
                           ),
                         ),
-                        if (user?.username.isNotEmpty == true) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            user!.username,
-                            style: appTextStyle(
-                              fontSize: FontSize.caption,
-                              color: context.appColors.textMuted,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _SheetMenuItem(
-                icon: Icons.person_rounded,
-                label: context.l10n.myAccount,
-                subtitle: context.l10n.personalDetailsPasswordAndPhoto,
-                color: scheme.primary,
-                onTap: onOpenAccount,
-              ),
-              _ThemeToggleItem(isDark: isDark),
-              const _LanguageToggleItem(),
-              const SizedBox(height: 12),
-              // Same 16pt inset as the menu rows above.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _LogoutButton(onTap: onLogout),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _SheetMenuItem(
+              icon: Icons.person_rounded,
+              label: context.l10n.myAccount,
+              subtitle: context.l10n.personalDetailsPasswordAndPhoto,
+              color: scheme.primary,
+              onTap: onOpenAccount,
+            ),
+            _ThemeToggleItem(isDark: isDark),
+            const _LanguageToggleItem(),
+            const SizedBox(height: 12),
+            // Same 16pt inset as the menu rows above.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _LogoutButton(onTap: onLogout),
+            ),
+          ],
         ),
       ),
     );

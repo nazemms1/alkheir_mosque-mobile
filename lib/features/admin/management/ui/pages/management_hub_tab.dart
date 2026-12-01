@@ -198,24 +198,8 @@ List<ManagementSection> managementSections(
           icon: Icons.account_balance_wallet_rounded,
           color: c.gold,
           title: L10nGateway.current.finance,
-          subtitle: L10nGateway.current.cashBoxesLedgerTransfersAnd,
+          subtitle: L10nGateway.current.financeRequestsAndLedger,
           open: (ctx) => push(ctx, AppRoutes.financeRoute, extra: t),
-        ),
-      if (ModuleAccess.canViewActivities(t))
-        ManagementEntry(
-          icon: Icons.celebration_rounded,
-          color: c.primaryLight,
-          title: L10nGateway.current.activities,
-          subtitle: L10nGateway.current.enrollmentsPaymentsAndExpenses,
-          open: (ctx) => push(ctx, AppRoutes.adminActivitiesRoute, extra: t),
-        ),
-      if (ModuleAccess.canViewInvoices(t))
-        ManagementEntry(
-          icon: Icons.receipt_long_rounded,
-          color: c.info,
-          title: L10nGateway.current.invoices,
-          subtitle: L10nGateway.current.itemsPaymentsAndPaymentVoiding,
-          open: (ctx) => push(ctx, AppRoutes.invoicesRoute, extra: t),
         ),
     ]),
     ManagementSection(L10nGateway.current.reports, [

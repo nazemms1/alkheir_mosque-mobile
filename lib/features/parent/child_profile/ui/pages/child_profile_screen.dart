@@ -16,15 +16,19 @@ class ChildProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state =
-        ref.watch(childProfileControllerProvider(int.tryParse(student.id)));
+    final provider = childProfileControllerProvider(int.tryParse(student.id));
+    final state = ref.watch(provider);
     final detail = state.valueOrNull;
     // بناء StudentModel من ChildDetail إذا كانت متاحة
-    return _ChildProfileView(
-        student: detail != null ? _buildStudentFromDetail(detail) : student,
-        detail: detail,
-        loading: state.isLoading,
-        shrinkWrap: shrinkWrap);
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(provider.future),
+      color: context.appColors.primaryLight,
+      child: _ChildProfileView(
+          student: detail != null ? _buildStudentFromDetail(detail) : student,
+          detail: detail,
+          loading: state.isLoading,
+          shrinkWrap: shrinkWrap),
+    );
   }
 
   StudentModel _buildStudentFromDetail(ChildDetail d) => StudentModel(
@@ -66,7 +70,8 @@ class _ChildProfileView extends StatelessWidget {
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap
           ? const NeverScrollableScrollPhysics()
-          : const BouncingScrollPhysics(),
+          : const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics()),
       slivers: [
         SliverToBoxAdapter(
           child: _ProfileHero(student: student)

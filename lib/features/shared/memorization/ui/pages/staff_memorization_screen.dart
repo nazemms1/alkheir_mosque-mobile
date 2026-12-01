@@ -56,16 +56,6 @@ class _StaffMemorizationScreenState
     }
     return ModuleScaffold(
       title: context.l10n.memorization,
-      actions: [
-        if (ModuleAccess.canRecordPartialTests(t) ||
-            ModuleAccess.canViewQuranTests(t))
-          IconButton(
-            tooltip: context.l10n.testEntry,
-            icon: const Icon(Icons.playlist_add_check_circle_rounded),
-            onPressed: () => context.push(AppRoutes.saberEntryRoute,
-                extra: (token: widget.token, initialStudent: null)),
-          ),
-      ],
       floatingActionButton: ModuleAccess.canRecordMemorization(t)
           ? FloatingActionButton.extended(
               onPressed: _record,
@@ -180,7 +170,11 @@ class _TypeFilter extends StatelessWidget {
 class RecordMemorizationScreen extends ConsumerStatefulWidget {
   final AuthToken token;
 
-  const RecordMemorizationScreen({super.key, required this.token});
+  /// true عند عرضها كتبويب داخل القشرة (بدون شريط علوي خاص).
+  final bool embedded;
+
+  const RecordMemorizationScreen(
+      {super.key, required this.token, this.embedded = false});
 
   @override
   ConsumerState<RecordMemorizationScreen> createState() =>
@@ -433,16 +427,17 @@ class _RecordMemorizationScreenState
   Widget build(BuildContext context) {
     final allowed = ModuleAccess.canRecordMemorization(widget.token);
     if (!allowed) {
-      return ModuleScaffold(
+      final denied = ModuleScaffold(
         title: L10nGateway.current.recordRecitation,
         body: const ModuleAccessDenied(),
       );
+      return widget.embedded ? denied.body : denied;
     }
 
     final missingPages = _currentJuzMissingPages;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
-    return ModuleScaffold(
+    final page = ModuleScaffold(
       title: context.l10n.recordRecitation,
       actions: [
         IconButton(
@@ -716,6 +711,8 @@ class _RecordMemorizationScreenState
         ],
       ),
     );
+    // داخل تبويب: شريط القشرة العلوي يكفي.
+    return widget.embedded ? page.body : page;
   }
 }
 

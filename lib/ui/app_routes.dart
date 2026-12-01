@@ -1,9 +1,9 @@
 import 'package:alkheir_mosque/app/core/l10n/l10n_gateway.dart';
+import 'package:alkheir_mosque/ui/route_logger.dart';
 import 'package:alkheir_mosque/features/shared/students/ui/pages/student_picker_screen.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/widgets/pickers.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/domain/entities/admin_dashboard_entity.dart';
 import 'package:alkheir_mosque/features/admin/management/domain/entities/records_entity.dart';
-import 'package:alkheir_mosque/features/admin/finance_ops/domain/entities/activity_invoice_entity.dart';
 import 'package:alkheir_mosque/features/admin/management/domain/entities/group_student_entity.dart';
 import 'package:alkheir_mosque/features/admin/management/domain/entities/management_entity.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
@@ -16,10 +16,6 @@ import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/group_detail_sc
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/group_form_screen.dart';
 import 'package:alkheir_mosque/features/admin/dashboard/ui/pages/qr_scanner_screen.dart';
 import 'package:alkheir_mosque/features/admin/finance/ui/pages/finance_screen.dart';
-import 'package:alkheir_mosque/features/admin/finance_ops/ui/pages/activities_screen.dart'
-    as ops_activities;
-import 'package:alkheir_mosque/features/admin/finance_ops/ui/pages/invoices_screen.dart'
-    as ops_invoices;
 import 'package:alkheir_mosque/features/admin/management/ui/pages/course_form_screen.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/pages/courses_screen.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/pages/enrollments_screen.dart';
@@ -50,6 +46,8 @@ import 'package:alkheir_mosque/ui/themes/theme_extension.dart';
 import 'package:alkheir_mosque/ui/font_size.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:alkheir_mosque/app/core/session/auth_session.dart';
 
 import 'package:alkheir_mosque/ui/themes/app_style.dart';
 import 'package:alkheir_mosque/features/shared/auth/ui/pages/login_screen.dart';
@@ -132,10 +130,17 @@ typedef StudentPickerArgs = ({
   Future<void> Function(BuildContext context, StudentListItem student) onPicked,
 });
 
+/// go_router يُسقط الـ extra غير القابل لـ JSON عند إعادة بناء الـ Router
+/// (مثلاً عند تغيير اللغة)، فنرجع لجلسة المستخدم الحالية.
+AuthToken _token(BuildContext context, GoRouterState state) =>
+    state.extra as AuthToken? ??
+    ProviderScope.containerOf(context, listen: false).read(authSessionProvider)!;
+
 /// انتقال بالتلاشي (الدخول للتطبيق وصفحة الدخول) كما كان قبل go_router.
 CustomTransitionPage<void> _fade(GoRouterState state, Widget child) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
+      name: state.matchedLocation,
       child: child,
       transitionDuration: const Duration(milliseconds: 650),
       transitionsBuilder: (_, animation, __, child) => FadeTransition(
@@ -152,11 +157,7 @@ abstract final class AppRoutes {
   // Screens opened from inside the app (arguments travel in `extra`).
   static const String assessmentsRoute = '/admin/assessments';
   static const String groupPickerRoute = '/admin/group-picker';
-  static const String invoicesRoute = '/admin/invoices';
   static const String quranTestsRoute = '/shared/quran-tests';
-  static const String activityDetailRoute = '/admin/activity-detail';
-  static const String activityExpenseFormRoute = '/admin/activity-expense-form';
-  static const String activityPaymentFormRoute = '/admin/activity-payment-form';
   static const String assessmentDetailRoute = '/admin/assessment-detail';
   static const String assessmentResultFormRoute =
       '/admin/assessment-result-form';
@@ -171,22 +172,16 @@ abstract final class AppRoutes {
   static const String groupDetailRoute = '/admin/group-detail';
   static const String groupFormRoute = '/admin/group-form';
   static const String groupSchedulesRoute = '/admin/group-schedules';
-  static const String invoiceItemFormRoute = '/admin/invoice-item-form';
-  static const String invoicePaymentFormRoute = '/admin/invoice-payment-form';
   static const String noteFormRoute = '/admin/note-form';
   static const String parentFormRoute = '/admin/parent-form';
   static const String parentsRoute = '/admin/parents';
-  static const String paymentsRoute = '/admin/payments';
   static const String qrScannerRoute = '/admin/qr-scanner';
-  static const String registrationFormRoute = '/admin/registration-form';
   static const String studentFormRoute = '/admin/student-form';
   static const String studentNotesRoute = '/admin/student-notes';
   static const String teacherFormRoute = '/admin/teacher-form';
   static const String teachersRoute = '/admin/teachers';
   static const String activitiesRoute = '/parent/activities';
-  static const String adminActivitiesRoute = '/admin/activities';
   static const String studentPickerRoute = '/shared/student-picker';
-  static const String adminInvoiceDetailRoute = '/admin/invoice-detail';
   static const String invoiceDetailRoute = '/parent/invoice-detail';
   static const String parentInvoicesRoute = '/parent/parent-invoices';
   static const String accountRoute = '/shared/account';
@@ -215,6 +210,7 @@ abstract final class AppRoutes {
       navigatorKey: navigatorKey,
       initialLocation: splash,
       debugLogDiagnostics: false,
+      observers: [RouteLogger()],
       routes: <RouteBase>[
         GoRoute(
           path: splash,
@@ -231,38 +227,6 @@ abstract final class AppRoutes {
           path: login,
           name: 'login',
           pageBuilder: (context, state) => _fade(state, const LoginScreen()),
-        ),
-        GoRoute(
-          path: activityDetailRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({
-              AuthToken token,
-              int activityId,
-              String title
-            });
-            return ops_activities.ActivityDetailScreen(
-                token: a.token, activityId: a.activityId, title: a.title);
-          })(),
-        ),
-        GoRoute(
-          path: activityExpenseFormRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({
-              AuthToken token,
-              int activityId,
-              ActivityExpense? expense
-            });
-            return ops_activities.ActivityExpenseFormScreen(
-                token: a.token, activityId: a.activityId, expense: a.expense);
-          })(),
-        ),
-        GoRoute(
-          path: activityPaymentFormRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({AuthToken token, int activityId});
-            return ops_activities.ActivityPaymentFormScreen(
-                token: a.token, activityId: a.activityId);
-          })(),
         ),
         GoRoute(
           path: assessmentDetailRoute,
@@ -293,12 +257,12 @@ abstract final class AppRoutes {
         GoRoute(
           path: coursesRoute,
           builder: (context, state) =>
-              CoursesScreen(token: state.extra as AuthToken),
+              CoursesScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: curriculaRoute,
           builder: (context, state) =>
-              CurriculaScreen(token: state.extra as AuthToken),
+              CurriculaScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: curriculumDetailRoute,
@@ -353,7 +317,7 @@ abstract final class AppRoutes {
         GoRoute(
           path: financeRoute,
           builder: (context, state) =>
-              FinanceScreen(token: state.extra as AuthToken),
+              FinanceScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: groupCurriculumRoute,
@@ -392,26 +356,6 @@ abstract final class AppRoutes {
           })(),
         ),
         GoRoute(
-          path: invoiceItemFormRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({AuthToken token, int invoiceId});
-            return ops_invoices.InvoiceItemFormScreen(
-                token: a.token, invoiceId: a.invoiceId);
-          })(),
-        ),
-        GoRoute(
-          path: invoicePaymentFormRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({
-              AuthToken token,
-              int invoiceId,
-              double balance
-            });
-            return ops_invoices.InvoicePaymentFormScreen(
-                token: a.token, invoiceId: a.invoiceId, balance: a.balance);
-          })(),
-        ),
-        GoRoute(
           path: noteFormRoute,
           builder: (context, state) => (() {
             final a = state.extra! as ({
@@ -444,12 +388,7 @@ abstract final class AppRoutes {
         GoRoute(
           path: parentsRoute,
           builder: (context, state) =>
-              ParentsScreen(token: state.extra as AuthToken),
-        ),
-        GoRoute(
-          path: paymentsRoute,
-          builder: (context, state) =>
-              ops_invoices.PaymentsScreen(token: state.extra as AuthToken),
+              ParentsScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: qrScannerRoute,
@@ -461,22 +400,6 @@ abstract final class AppRoutes {
             });
             return QrScannerScreen(
                 token: a.token, groupId: a.groupId, groupName: a.groupName);
-          })(),
-        ),
-        GoRoute(
-          path: registrationFormRoute,
-          builder: (context, state) => (() {
-            final a = state.extra! as ({
-              AuthToken token,
-              int activityId,
-              double defaultFee,
-              ActivityRegistration? registration
-            });
-            return ops_activities.RegistrationFormScreen(
-                token: a.token,
-                activityId: a.activityId,
-                defaultFee: a.defaultFee,
-                registration: a.registration);
           })(),
         ),
         GoRoute(
@@ -510,7 +433,7 @@ abstract final class AppRoutes {
         GoRoute(
           path: teachersRoute,
           builder: (context, state) =>
-              TeachersScreen(token: state.extra as AuthToken),
+              TeachersScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: studentPickerRoute,
@@ -518,19 +441,6 @@ abstract final class AppRoutes {
             final a = state.extra! as StudentPickerArgs;
             return StudentPickerScreen(
                 token: a.token, title: a.title, onPicked: a.onPicked);
-          },
-        ),
-        GoRoute(
-          path: adminActivitiesRoute,
-          builder: (context, state) =>
-              ops_activities.ActivitiesScreen(token: state.extra as AuthToken),
-        ),
-        GoRoute(
-          path: adminInvoiceDetailRoute,
-          builder: (context, state) {
-            final a = state.extra! as ({AuthToken token, int invoiceId});
-            return ops_invoices.InvoiceDetailScreen(
-                token: a.token, invoiceId: a.invoiceId);
           },
         ),
         GoRoute(
@@ -560,17 +470,17 @@ abstract final class AppRoutes {
         GoRoute(
           path: awqafTestsRoute,
           builder: (context, state) =>
-              AwqafTestsScreen(token: state.extra as AuthToken),
+              AwqafTestsScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: mainShellRoute,
           pageBuilder: (context, state) =>
-              _fade(state, MainShell(token: state.extra as AuthToken)),
+              _fade(state, MainShell(token: _token(context, state))),
         ),
         GoRoute(
           path: manualPointsRoute,
           builder: (context, state) =>
-              ManualPointsScreen(token: state.extra as AuthToken),
+              ManualPointsScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: notificationsRoute,
@@ -580,7 +490,7 @@ abstract final class AppRoutes {
         GoRoute(
           path: pointsLedgerRoute,
           builder: (context, state) =>
-              PointsLedgerScreen(token: state.extra as AuthToken),
+              PointsLedgerScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: quranCycleRoute,
@@ -597,17 +507,17 @@ abstract final class AppRoutes {
         GoRoute(
           path: recordAwqafRoute,
           builder: (context, state) =>
-              RecordAwqafScreen(token: state.extra as AuthToken),
+              RecordAwqafScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: recordMemorizationRoute,
           builder: (context, state) =>
-              RecordMemorizationScreen(token: state.extra as AuthToken),
+              RecordMemorizationScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: reportsRoute,
           builder: (context, state) =>
-              ReportsScreen(token: state.extra as AuthToken),
+              ReportsScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: saberEntryRoute,
@@ -621,12 +531,12 @@ abstract final class AppRoutes {
         GoRoute(
           path: staffMemorizationRoute,
           builder: (context, state) =>
-              StaffMemorizationScreen(token: state.extra as AuthToken),
+              StaffMemorizationScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: studentAttendanceRoute,
           builder: (context, state) =>
-              StudentAttendanceScreen(token: state.extra as AuthToken),
+              StudentAttendanceScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: studentProgressRoute,
@@ -639,7 +549,7 @@ abstract final class AppRoutes {
         GoRoute(
           path: teacherAttendanceRoute,
           builder: (context, state) =>
-              TeacherAttendanceScreen(token: state.extra as AuthToken),
+              TeacherAttendanceScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: teacherAttendanceFormRoute,
@@ -669,17 +579,12 @@ abstract final class AppRoutes {
         GoRoute(
           path: assessmentsRoute,
           builder: (context, state) =>
-              AssessmentsScreen(token: state.extra as AuthToken),
+              AssessmentsScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: groupPickerRoute,
           builder: (context, state) =>
-              GroupPickerScreen(token: state.extra as AuthToken),
-        ),
-        GoRoute(
-          path: invoicesRoute,
-          builder: (context, state) =>
-              ops_invoices.InvoicesScreen(token: state.extra as AuthToken),
+              GroupPickerScreen(token: _token(context, state)),
         ),
         GoRoute(
           path: quranTestsRoute,

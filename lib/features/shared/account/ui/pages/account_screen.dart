@@ -65,7 +65,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ],
       ),
     );
-    ctrl.dispose();
+    // لا نستدعي ctrl.dispose() هنا: الـ TextField يبقى يُبنى أثناء حركة إغلاق
+    // الحوار بعد رجوع showDialog، والـ GC يتكفّل بالـ controller.
     if (value == null || value.isEmpty || value == user.username) return;
     await _run(
       () => _controller.updateUsername(value),
@@ -137,70 +138,75 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 )
               : Stack(
                   children: [
-                    ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                      children: [
-                        _Header(user: user),
-                        const SizedBox(height: 10),
-                        ModuleCard(
-                          child: Column(
-                            children: [
-                              InfoRow(
-                                  label: context.l10n.name, value: user.name),
-                              InfoRow(
-                                  label: context.l10n.username,
-                                  value: user.username),
-                              InfoRow(
-                                  label: context.l10n.email,
-                                  value: user.email ?? ''),
-                              InfoRow(
-                                  label: context.l10n.phoneNumber,
-                                  value: user.phone ?? ''),
-                              InfoRow(
-                                  label: context.l10n.role,
-                                  value: user.primaryRole ?? ''),
-                            ],
+                    RefreshIndicator(
+                      onRefresh: _controller.load,
+                      color: context.appColors.primaryLight,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                        children: [
+                          _Header(user: user),
+                          const SizedBox(height: 10),
+                          ModuleCard(
+                            child: Column(
+                              children: [
+                                InfoRow(
+                                    label: context.l10n.name, value: user.name),
+                                InfoRow(
+                                    label: context.l10n.username,
+                                    value: user.username),
+                                InfoRow(
+                                    label: context.l10n.email,
+                                    value: user.email ?? ''),
+                                InfoRow(
+                                    label: context.l10n.phoneNumber,
+                                    value: user.phone ?? ''),
+                                InfoRow(
+                                    label: context.l10n.role,
+                                    value: user.primaryRole ?? ''),
+                              ],
+                            ),
                           ),
-                        ),
-                        _ActionTile(
-                          icon: Icons.badge_outlined,
-                          label: context.l10n.editUsername,
-                          subtitle: user.usernameIsEditable
-                              ? context.l10n.theUsernameCanBeChanged
-                              : context.l10n.theUsernameCannotBeChanged,
-                          enabled: user.usernameIsEditable && !busy,
-                          onTap: () => _editUsername(user),
-                        ),
-                        _ActionTile(
-                          icon: Icons.photo_camera_outlined,
-                          label: context.l10n.changeProfilePhoto,
-                          subtitle: context.l10n.jpgPngOrWebpImage,
-                          enabled: !busy,
-                          onTap: _changePhoto,
-                        ),
-                        _ActionTile(
-                          icon: Icons.lock_reset_rounded,
-                          label: context.l10n.changePassword,
-                          subtitle: context.l10n.thisSessionStaysOpenAnd,
-                          enabled: !busy,
-                          onTap: _changePassword,
-                        ),
-                        const SizedBox(height: 12),
-                        _ActionTile(
-                          icon: Icons.logout_rounded,
-                          label: context.l10n.signOutOfThisDevice,
-                          enabled: !busy,
-                          onTap: () => _logout(everywhere: false),
-                        ),
-                        _ActionTile(
-                          icon: Icons.devices_other_rounded,
-                          label: context.l10n.signOutOfAllDevices,
-                          subtitle: context.l10n.cancelsAllOpenSessionsFor,
-                          destructive: true,
-                          enabled: !busy,
-                          onTap: () => _logout(everywhere: true),
-                        ),
-                      ],
+                          _ActionTile(
+                            icon: Icons.badge_outlined,
+                            label: context.l10n.editUsername,
+                            subtitle: user.usernameIsEditable
+                                ? context.l10n.theUsernameCanBeChanged
+                                : context.l10n.theUsernameCannotBeChanged,
+                            enabled: user.usernameIsEditable && !busy,
+                            onTap: () => _editUsername(user),
+                          ),
+                          _ActionTile(
+                            icon: Icons.photo_camera_outlined,
+                            label: context.l10n.changeProfilePhoto,
+                            subtitle: context.l10n.jpgPngOrWebpImage,
+                            enabled: !busy,
+                            onTap: _changePhoto,
+                          ),
+                          _ActionTile(
+                            icon: Icons.lock_reset_rounded,
+                            label: context.l10n.changePassword,
+                            subtitle: context.l10n.thisSessionStaysOpenAnd,
+                            enabled: !busy,
+                            onTap: _changePassword,
+                          ),
+                          const SizedBox(height: 12),
+                          _ActionTile(
+                            icon: Icons.logout_rounded,
+                            label: context.l10n.signOutOfThisDevice,
+                            enabled: !busy,
+                            onTap: () => _logout(everywhere: false),
+                          ),
+                          _ActionTile(
+                            icon: Icons.devices_other_rounded,
+                            label: context.l10n.signOutOfAllDevices,
+                            subtitle: context.l10n.cancelsAllOpenSessionsFor,
+                            destructive: true,
+                            enabled: !busy,
+                            onTap: () => _logout(everywhere: true),
+                          ),
+                        ],
+                      ),
                     ),
                     if (busy)
                       const Positioned(
@@ -225,6 +231,14 @@ class _Header extends StatelessWidget {
     final initial =
         user.name.trim().isEmpty ? '?' : user.name.trim().substring(0, 1);
     final photo = user.profilePhotoUrl;
+    final initialText = Text(
+      initial,
+      style: appTextStyle(
+        fontSize: FontSize.headlineLarge,
+        fontWeight: FontWeight.w800,
+        color: context.appColors.goldText,
+      ),
+    );
     return ModuleCard(
       accent: context.appColors.gold,
       child: Row(
@@ -232,17 +246,18 @@ class _Header extends StatelessWidget {
           CircleAvatar(
             radius: 34,
             backgroundColor: context.appColors.gold.withValues(alpha: 0.2),
-            backgroundImage: photo == null ? null : NetworkImage(photo),
             child: photo == null
-                ? Text(
-                    initial,
-                    style: appTextStyle(
-                      fontSize: FontSize.headlineLarge,
-                      fontWeight: FontWeight.w800,
-                      color: context.appColors.goldText,
+                ? initialText
+                : ClipOval(
+                    child: Image.network(
+                      photo,
+                      width: 68,
+                      height: 68,
+                      fit: BoxFit.cover,
+                      // الخادم قد يعيد رابطاً لملف محذوف (404) — نعرض الحرف الأول.
+                      errorBuilder: (_, __, ___) => initialText,
                     ),
-                  )
-                : null,
+                  ),
           ),
           const SizedBox(width: 14),
           Expanded(

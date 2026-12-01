@@ -46,35 +46,46 @@ enum AppRole {
     teacher,
   };
 
-  /// خريطة أسماء الأدوار كما ترد من الـ API → دور التطبيق.
+  /// خريطة أسماء الأدوار (بعد [_key]) → دور التطبيق.
+  /// الأدوار المخصّصة يكتبها الإداري يدوياً والباك إند يحفظها عبر `Str::snake`
+  /// فتصل بأشكال مختلفة: "مشرف-حلقة" أو "مشرفحلقة" (المسافات تُحذف) أو "group_supervisor".
   static const Map<String, AppRole> _apiAliases = {
     'parent': parent,
     'student': student,
     'teacher': teacher,
-    // إداري
+    // إداري (أدوار النظام غير المقيّدة: super_admin, admin, manager)
     'admin': admin,
     'manager': admin,
-    'super_admin': admin,
-    'مشرف-إداري': admin,
-    // مشرف حلقة
+    'superadmin': admin,
+    'مشرفإداري': admin,
+    // مشرف حلقة — نفس الأسماء التي يعتمدها الباك إند في CurriculumAccessService
     'supervisor': supervisor,
-    'مشرف-حلقة': supervisor,
+    'مشرفحلقة': supervisor,
+    'groupsupervisor': supervisor,
+    'halaqasupervisor': supervisor,
     // مساعد مشرف حلقة
-    'assistant_supervisor': assistantSupervisor,
-    'مساعد-مشرف-حلقة': assistantSupervisor,
+    'assistantsupervisor': assistantSupervisor,
+    'مساعدمشرفحلقة': assistantSupervisor,
+    'assistantgroupsupervisor': assistantSupervisor,
+    'assistanthalaqasupervisor': assistantSupervisor,
     // مسمّع
     'reciter': reciter,
     'مسمع': reciter,
     // مشرف سبر تجريبي
-    'trial_exam_supervisor': trialExamSupervisor,
-    'مشرف-سبر-تجريبي': trialExamSupervisor,
-    // مشرف سير نهائي
-    'final_exam_supervisor': finalExamSupervisor,
-    'مشرف-سير-نهائي': finalExamSupervisor,
+    'trialexamsupervisor': trialExamSupervisor,
+    'مشرفسبرتجريبي': trialExamSupervisor,
+    // مشرف سبر نهائي ("سير" إملاء قديم قد يكون محفوظاً في القاعدة)
+    'finalexamsupervisor': finalExamSupervisor,
+    'مشرفسبرنهائي': finalExamSupervisor,
+    'مشرفسيرنهائي': finalExamSupervisor,
   };
+
+  /// يوحّد الاسم: أحرف صغيرة وبلا مسافات أو `-` أو `_`.
+  static String _key(String apiRole) =>
+      apiRole.toLowerCase().replaceAll(RegExp(r'[\s\-_]+'), '');
 
   /// تحويل قائمة أدوار الـ API إلى مجموعة أدوار التطبيق
   /// (الأسماء غير المعروفة تُتجاهل بدل أن تكسر التطبيق).
   static Set<AppRole> fromApiStrings(Iterable<String> apiRoles) =>
-      apiRoles.map((r) => _apiAliases[r]).whereType<AppRole>().toSet();
+      apiRoles.map((r) => _apiAliases[_key(r)]).whereType<AppRole>().toSet();
 }

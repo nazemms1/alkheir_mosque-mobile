@@ -104,36 +104,41 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   Widget _buildNotes(List<NoteMessage> notes) {
     if (notes.isEmpty) return const _EmptyNotifications();
 
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: [
-        SliverToBoxAdapter(
-          child: _GroupHeader(
-                  title: L10nGateway.current.notes2, count: notes.length)
-              .animate()
-              .fadeIn(delay: 100.ms, duration: 350.ms)
-              .slideX(begin: 0.04, end: 0, delay: 100.ms),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (_, i) => _NoteCard(
-                n: notes[i],
-                icon: _sourceIcons[notes[i].author] ?? Icons.info_rounded,
-                color: _sourceColors(context)[notes[i].author] ??
-                    context.appColors.textSecondary,
-                label: _sourceLabels[notes[i].author] ??
-                    L10nGateway.current.general,
-              )
-                  .animate()
-                  .fadeIn(delay: (150 + i * 55).ms, duration: 350.ms)
-                  .slideX(begin: 0.04, end: 0, delay: (150 + i * 55).ms),
-              childCount: notes.length,
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(_provider.future),
+      color: context.appColors.primaryLight,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        slivers: [
+          SliverToBoxAdapter(
+            child: _GroupHeader(
+                    title: L10nGateway.current.notes2, count: notes.length)
+                .animate()
+                .fadeIn(delay: 100.ms, duration: 350.ms)
+                .slideX(begin: 0.04, end: 0, delay: 100.ms),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (_, i) => _NoteCard(
+                  n: notes[i],
+                  icon: _sourceIcons[notes[i].author] ?? Icons.info_rounded,
+                  color: _sourceColors(context)[notes[i].author] ??
+                      context.appColors.textSecondary,
+                  label: _sourceLabels[notes[i].author] ??
+                      L10nGateway.current.general,
+                )
+                    .animate()
+                    .fadeIn(delay: (150 + i * 55).ms, duration: 350.ms)
+                    .slideX(begin: 0.04, end: 0, delay: (150 + i * 55).ms),
+                childCount: notes.length,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

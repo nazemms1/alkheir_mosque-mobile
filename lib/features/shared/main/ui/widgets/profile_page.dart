@@ -11,22 +11,22 @@ import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/pages/management_hub_tab.dart';
 
-/// القائمة الجانبية: الصفحات التي لا تتسع في الشريط السفلي، ثم الوحدات الإدارية
-/// مجمّعة حسب أقسامها، ثم الحساب وتسجيل الخروج.
-class AppDrawer extends StatelessWidget {
+/// صفحة الملف الشخصي (آخر عنصر في الشريط السفلي): الصفحات التي لا تتسع في
+/// الشريط، ثم الوحدات الإدارية مجمّعة حسب أقسامها، ثم الحساب وتسجيل الخروج.
+class ProfilePage extends StatelessWidget {
   final AuthToken token;
   final String userName;
   final String roleLabel;
   final List<AppTab> tabs;
 
-  /// أول تبويب يظهر في الدرج لأنه لا يتسع في الشريط السفلي.
+  /// أول تبويب يظهر هنا لأنه لا يتسع في الشريط السفلي.
   final int overflowFrom;
   final int activeIndex;
   final ValueChanged<int> onPageSelected;
   final VoidCallback onAccount;
   final VoidCallback onLogout;
 
-  const AppDrawer({
+  const ProfilePage({
     super.key,
     required this.token,
     required this.userName,
@@ -42,130 +42,94 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      for (var i = overflowFrom; i < tabs.length; i++) MapEntry(i, tabs[i]),
+      for (var i = overflowFrom; i < tabs.length; i++)
+        // التقارير تظهر أسفل الصفحة ضمن قسم الإدارة (/shared/reports).
+        if (!tabs[i].id.endsWith('-reports')) MapEntry(i, tabs[i]),
     ];
-    final sections =
-        managementSections(context.appColors, token, _openFromDrawer)
-            .where((s) => s.title != L10nGateway.current.account)
-            .toList();
+    final sections = managementSections(context.appColors, token, _push)
+        .where((s) => s.title != L10nGateway.current.account)
+        .toList();
 
-    return Drawer(
-      width: (MediaQuery.sizeOf(context).width * 0.84).clamp(260.0, 340.0),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        child: Column(
-          children: [
-            _DrawerHeader(userName: userName, roleLabel: roleLabel),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    return ListView(
+      padding: kAdminPagePadding,
+      children: [
+        _ProfileHeader(userName: userName, roleLabel: roleLabel),
+        if (pages.isNotEmpty) ...[
+          _GroupTitle(text: context.l10n.pages3),
+          for (final page in pages)
+            _ProfileTile(
+              icon: page.value.icon,
+              iconColor: AdminTheme.accent(context),
+              title: page.value.label,
+              subtitle: page.value.subtitle,
+              selected: page.key == activeIndex,
+              onTap: () => onPageSelected(page.key),
+            ),
+        ],
+        if (sections.isNotEmpty) ...[
+          _GroupTitle(text: context.l10n.management),
+          for (final section in sections)
+            Theme(
+              data:
+                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+                childrenPadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(
+                  section.title,
+                  style: appTextStyle(
+                    fontSize: FontSize.body,
+                    fontWeight: FontWeight.w700,
+                    color: AdminTheme.text(context),
+                  ),
+                ),
                 children: [
-                  if (pages.isNotEmpty) ...[
-                    _GroupTitle(text: context.l10n.pages3),
-                    for (final page in pages)
-                      _DrawerTile(
-                        icon: page.value.icon,
-                        iconColor: AdminTheme.accent(context),
-                        title: page.value.label,
-                        subtitle: page.value.subtitle,
-                        selected: page.key == activeIndex,
-                        onTap: () {
-                          _close(context);
-                          onPageSelected(page.key);
-                        },
-                      ),
-                  ],
-                  if (sections.isNotEmpty) ...[
-                    _GroupTitle(text: context.l10n.management),
-                    for (final section in sections)
-                      Theme(
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding:
-                              const EdgeInsets.symmetric(horizontal: 10),
-                          childrenPadding: EdgeInsets.zero,
-                          shape: const Border(),
-                          collapsedShape: const Border(),
-                          title: Text(
-                            section.title,
-                            style: appTextStyle(
-                              fontSize: FontSize.body,
-                              fontWeight: FontWeight.w700,
-                              color: AdminTheme.text(context),
-                            ),
-                          ),
-                          children: [
-                            for (final entry in section.entries)
-                              _DrawerTile(
-                                icon: entry.icon,
-                                iconColor: entry.color,
-                                title: entry.title,
-                                subtitle: entry.subtitle,
-                                onTap: () {
-                                  _close(context);
-                                  entry.open(context);
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
+                  for (final entry in section.entries)
+                    _ProfileTile(
+                      icon: entry.icon,
+                      iconColor: entry.color,
+                      title: entry.title,
+                      subtitle: entry.subtitle,
+                      onTap: () => entry.open(context),
+                    ),
                 ],
               ),
             ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  _DrawerTile(
-                    icon: Icons.person_rounded,
-                    iconColor: AdminTheme.accent(context),
-                    title: context.l10n.myAccount,
-                    subtitle: context.l10n.personalDetailsPasswordAndSessions,
-                    onTap: () {
-                      _close(context);
-                      onAccount();
-                    },
-                  ),
-                  _DrawerTile(
-                    icon: Icons.logout_rounded,
-                    title: context.l10n.signOut,
-                    danger: true,
-                    onTap: () {
-                      _close(context);
-                      onLogout();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
+        ],
+        const Divider(height: 24),
+        _ProfileTile(
+          icon: Icons.person_rounded,
+          iconColor: AdminTheme.accent(context),
+          title: context.l10n.myAccount,
+          subtitle: context.l10n.personalDetailsPasswordAndSessions,
+          onTap: onAccount,
         ),
-      ),
+        _ProfileTile(
+          icon: Icons.logout_rounded,
+          title: context.l10n.signOut,
+          danger: true,
+          onTap: onLogout,
+        ),
+      ],
     );
   }
 }
 
-void _close(BuildContext context) => Scaffold.maybeOf(context)?.closeDrawer();
+void _push(BuildContext context, String route, {Object? extra}) =>
+    context.push(route, extra: extra);
 
-/// يغلق الدرج ثم يفتح الشاشة (الوحدات الإدارية تُفتح من الدرج مباشرة).
-void _openFromDrawer(BuildContext context, String route, {Object? extra}) {
-  _close(context);
-  context.push(route, extra: extra);
-}
-
-class _DrawerHeader extends StatelessWidget {
+class _ProfileHeader extends StatelessWidget {
   final String userName;
   final String roleLabel;
 
-  const _DrawerHeader({required this.userName, required this.roleLabel});
+  const _ProfileHeader({required this.userName, required this.roleLabel});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -260,7 +224,7 @@ class _GroupTitle extends StatelessWidget {
   }
 }
 
-class _DrawerTile extends StatelessWidget {
+class _ProfileTile extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
   final String title;
@@ -269,7 +233,7 @@ class _DrawerTile extends StatelessWidget {
   final bool danger;
   final VoidCallback onTap;
 
-  const _DrawerTile({
+  const _ProfileTile({
     required this.icon,
     this.iconColor,
     required this.title,

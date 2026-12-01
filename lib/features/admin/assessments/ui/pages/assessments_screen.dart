@@ -172,79 +172,88 @@ class _AssessmentDetailScreenState
                     _load();
                   },
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                  children: [
-                    ModuleCard(
-                      child: Column(
-                        children: [
-                          InfoRow(
-                              label: context.l10n.type,
-                              value: detail.summary.typeName ?? ''),
-                          InfoRow(
-                            label: context.l10n.groups2,
-                            value: detail.groups.map((g) => g.name).join('، '),
-                          ),
-                          InfoRow(
-                            label: context.l10n.fullMark,
-                            value: detail.summary.totalMark == null
-                                ? ''
-                                : formatAmount(detail.summary.totalMark!),
-                          ),
-                          InfoRow(
-                            label: context.l10n.passingScore,
-                            value: detail.summary.passMark == null
-                                ? ''
-                                : formatAmount(detail.summary.passMark!),
-                          ),
-                          InfoRow(
-                              label: context.l10n.description,
-                              value: detail.description ?? ''),
-                        ],
-                      ),
-                    ),
-                    if (detail.results.isEmpty)
-                      ModuleMessage(text: context.l10n.noResultsRecordedYet)
-                    else
-                      for (final r in detail.results)
-                        ModuleCard(
-                          accent: _resultColor(context, r.status),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      r.studentName,
-                                      style: appTextStyle(
-                                          fontSize: FontSize.label,
-                                          fontWeight: FontWeight.w800),
-                                    ),
-                                    Text(
-                                      '${context.l10n.attempt(r.attemptNo)}  ·  ${r.teacherName ?? ''}',
-                                      style: appTextStyle(
-                                          fontSize: FontSize.caption,
-                                          color: moduleMuted(context)),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                r.score == null ? '—' : formatAmount(r.score!),
-                                style: appTextStyle(
-                                    fontSize: FontSize.body,
-                                    fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(width: 8),
-                              StatusPill(
-                                label: assessmentResultStatusLabel(r.status),
-                                color: _resultColor(context, r.status),
-                              ),
-                            ],
-                          ),
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  color: context.appColors.primaryLight,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                    children: [
+                      ModuleCard(
+                        child: Column(
+                          children: [
+                            InfoRow(
+                                label: context.l10n.type,
+                                value: detail.summary.typeName ?? ''),
+                            InfoRow(
+                              label: context.l10n.groups2,
+                              value:
+                                  detail.groups.map((g) => g.name).join('، '),
+                            ),
+                            InfoRow(
+                              label: context.l10n.fullMark,
+                              value: detail.summary.totalMark == null
+                                  ? ''
+                                  : formatAmount(detail.summary.totalMark!),
+                            ),
+                            InfoRow(
+                              label: context.l10n.passingScore,
+                              value: detail.summary.passMark == null
+                                  ? ''
+                                  : formatAmount(detail.summary.passMark!),
+                            ),
+                            InfoRow(
+                                label: context.l10n.description,
+                                value: detail.description ?? ''),
+                          ],
                         ),
-                  ],
+                      ),
+                      if (detail.results.isEmpty)
+                        ModuleMessage(text: context.l10n.noResultsRecordedYet)
+                      else
+                        for (final r in detail.results)
+                          ModuleCard(
+                            accent: _resultColor(context, r.status),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        r.studentName,
+                                        style: appTextStyle(
+                                            fontSize: FontSize.label,
+                                            fontWeight: FontWeight.w800),
+                                      ),
+                                      Text(
+                                        '${context.l10n.attempt(r.attemptNo)}  ·  ${r.teacherName ?? ''}',
+                                        style: appTextStyle(
+                                            fontSize: FontSize.caption,
+                                            color: moduleMuted(context)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  r.score == null
+                                      ? '—'
+                                      : formatAmount(r.score!),
+                                  style: appTextStyle(
+                                      fontSize: FontSize.body,
+                                      fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusPill(
+                                  label: assessmentResultStatusLabel(r.status),
+                                  color: _resultColor(context, r.status),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ),
                 ),
     );
   }

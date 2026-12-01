@@ -13,9 +13,7 @@ abstract final class EndPoints {
 
   // Finance
   static const financeSummary = 'finance/summary';
-  static const financeCashBoxes = 'finance/cash-boxes';
   static const financeTransactions = 'finance/transactions';
-  static const financeAdjustments = 'finance/adjustments';
   static const financeTransfers = 'finance/transfers';
   static const financeExchanges = 'finance/exchanges';
   static const financeRequests = 'finance/requests';

@@ -391,8 +391,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cashBoxes => 'الصناديق';
 
   @override
-  String get cashBoxesLedgerTransfersAnd =>
-      'الصناديق والسجل والتحويلات والطلبات';
+  String get financeRequestsAndLedger =>
+      'الطلبات والصناديق والسجل والتحويلات والصرف';
 
   @override
   String get cashCollected => 'المحصّل نقداً';
@@ -3286,5 +3286,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get roleTrialExamSupervisor => 'مشرف سبر تجريبي';
 
   @override
-  String get roleFinalExamSupervisor => 'مشرف سير نهائي';
+  String get roleFinalExamSupervisor => 'مشرف سبر نهائي';
+
+  @override
+  String get studentSavedEnrollmentFailed =>
+      'تم حفظ الطالب، لكن تعذّر تسجيله في الحلقة';
+
+  @override
+  String get newSchool => 'مدرسة جديدة';
+
+  @override
+  String get chooseSchool => 'اختر المدرسة';
+
+  @override
+  String get actionSucceeded => 'تمت العملية بنجاح';
 }

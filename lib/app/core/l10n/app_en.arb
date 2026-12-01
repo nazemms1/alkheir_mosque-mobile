@@ -225,7 +225,7 @@
   "cancelsAllOpenSessionsFor": "Cancels all open sessions for this account",
   "cashBox": "Cash box",
   "cashBoxes": "Cash boxes",
-  "cashBoxesLedgerTransfersAnd": "Cash boxes, ledger, transfers and requests",
+  "financeRequestsAndLedger": "Requests, cash boxes, ledger, transfers and exchange",
   "cashCollected": "Cash collected",
   "category": "Category",
   "changePassword": "Change password",
@@ -1689,5 +1689,9 @@
   "roleAssistantSupervisor": "Group assistant supervisor",
   "roleReciter": "Listener",
   "roleTrialExamSupervisor": "Trial test supervisor",
-  "roleFinalExamSupervisor": "Final test supervisor"
+  "roleFinalExamSupervisor": "Final test supervisor",
+  "studentSavedEnrollmentFailed": "Student saved, but adding them to the group failed",
+  "newSchool": "New school",
+  "chooseSchool": "Choose school",
+  "actionSucceeded": "Done successfully"
 }

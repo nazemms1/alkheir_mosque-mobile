@@ -150,13 +150,18 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: buildHomeSlivers(
-        context: context,
-        token: ctx.token,
-        registry: parentHomeWidgets,
-        data: ctx,
+    return RefreshIndicator(
+      onRefresh: ctx.onRefresh,
+      color: context.appColors.primaryLight,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        slivers: buildHomeSlivers(
+          context: context,
+          token: ctx.token,
+          registry: parentHomeWidgets,
+          data: ctx,
+        ),
       ),
     );
   }
