@@ -1,17 +1,166 @@
 part of '../pages/points_screen.dart';
 
+/// قائمة التقييمات: ملخّص التوزيع أولًا، ثم البطاقات مقسّمة حسب الشهر.
 class _EvaluationsList extends StatelessWidget {
+  /// مرتّبة من الأحدث للأقدم.
   final List<EvaluationRecord> evaluations;
   const _EvaluationsList({required this.evaluations});
 
   @override
   Widget build(BuildContext context) {
+    if (evaluations.isEmpty) {
+      return _ScrollableEmpty(
+          icon: Icons.assessment_outlined, text: context.l10n.noAssessmentsYet);
+    }
+
+    // DateTime = عنوان شهر، وغيره تقييم.
+    final items = <Object>[];
+    DateTime? month;
+    for (final e in evaluations) {
+      if (month == null ||
+          month.year != e.date.year ||
+          month.month != e.date.month) {
+        month = DateTime(e.date.year, e.date.month);
+        items.add(month);
+      }
+      items.add(e);
+    }
+
     return ListView.builder(
       physics:
           const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-      itemCount: evaluations.length,
-      itemBuilder: (_, i) => _EvalCard(eval: evaluations[i]),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      itemCount: items.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) return _RatingSummary(evaluations: evaluations);
+        final item = items[i - 1];
+        return _stagger(
+          context,
+          item is DateTime
+              ? _MonthHeader(month: item)
+              : _EvalCard(eval: item as EvaluationRecord),
+          i,
+        );
+      },
+    );
+  }
+}
+
+/// شريط توزيع التقديرات + مفتاح بالأعداد (اللون ليس الدلالة الوحيدة).
+class _RatingSummary extends StatelessWidget {
+  final List<EvaluationRecord> evaluations;
+  const _RatingSummary({required this.evaluations});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final t = context.textTheme;
+    final counts = <EvaluationRating, int>{};
+    for (final e in evaluations) {
+      counts[e.rating] = (counts[e.rating] ?? 0) + 1;
+    }
+    final present = EvaluationRating.values.where((r) => counts[r] != null);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(context.l10n.assessments,
+                    style: t.titleMedium?.copyWith(
+                        color: c.textPrimary, fontWeight: FontWeight.w700)),
+              ),
+              Text('${evaluations.length}',
+                  style: t.titleLarge?.copyWith(
+                    color: c.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  )),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 10,
+                child: Row(
+                  children: [
+                    for (final r in present)
+                      Expanded(
+                        flex: counts[r]!,
+                        child: Container(
+                          margin: const EdgeInsetsDirectional.only(end: 2),
+                          color: r.color(context),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              for (final r in present)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                          color: r.color(context), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(r.label,
+                        style:
+                            t.labelMedium?.copyWith(color: c.textSecondary)),
+                    const SizedBox(width: 4),
+                    Text('${counts[r]}',
+                        style: t.labelMedium?.copyWith(
+                          color: c.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        )),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthHeader extends StatelessWidget {
+  final DateTime month;
+  const _MonthHeader({required this.month});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 20, 4, 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          DateFormat.yMMMM(AppLanguage.intlCode).format(month),
+          style: context.textTheme.titleSmall?.copyWith(
+            color: context.appColors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -22,139 +171,73 @@ class _EvalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr =
-        DateFormat('d MMMM yyyy', AppLanguage.intlCode).format(eval.date);
-    final color = eval.rating.color(context);
+    final c = context.appColors;
+    final t = context.textTheme;
+    final date = DateFormat.MMMMEEEEd(AppLanguage.intlCode).format(eval.date);
+    final comment = eval.teacherComment.trim();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        boxShadow: [
-          BoxShadow(
-              color: color.withValues(alpha: 0.07),
-              blurRadius: 14,
-              offset: const Offset(0, 4)),
-        ],
+        color: c.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _EvalHeader(eval: eval, color: color),
-          _EvalComment(eval: eval),
-          _EvalFooter(dateStr: dateStr),
-        ],
-      ),
-    );
-  }
-}
-
-class _EvalHeader extends StatelessWidget {
-  final EvaluationRecord eval;
-  final Color color;
-  const _EvalHeader({required this.eval, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        border: Border(bottom: BorderSide(color: color.withValues(alpha: 0.1))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(eval.subject,
+                        style: t.titleMedium?.copyWith(
+                            color: c.textPrimary, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(date,
+                        style: t.bodySmall?.copyWith(color: c.textSecondary)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              RatingBadge(rating: eval.rating),
+            ],
+          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: c.field,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.format_quote_rounded,
+                          size: 16, color: c.primary),
+                      const SizedBox(width: 4),
+                      Text(context.l10n.teacherSNote,
+                          style: t.labelMedium?.copyWith(
+                              color: c.textSecondary,
+                              fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(comment,
+                      style: t.bodyMedium
+                          ?.copyWith(color: c.textPrimary, height: 1.6)),
+                ],
+              ),
             ),
-            child: Icon(Icons.assessment_rounded, color: color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(eval.subject,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-          ),
-          RatingBadge(rating: eval.rating),
-        ],
-      ),
-    );
-  }
-}
-
-class _EvalComment extends StatelessWidget {
-  final EvaluationRecord eval;
-  const _EvalComment({required this.eval});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              gradient: context.appColors.gradientPrimary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child:
-                const Icon(Icons.person_rounded, color: Colors.white, size: 16),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.l10n.teacherSNote,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: context.appColors.textMuted,
-                        fontSize: FontSize.caption)),
-                const SizedBox(height: 3),
-                Text(eval.teacherComment,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: context.appColors.textPrimary, height: 1.5)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EvalFooter extends StatelessWidget {
-  final String dateStr;
-  const _EvalFooter({required this.dateStr});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.calendar_today_rounded,
-              size: 12, color: context.appColors.textMuted),
-          const SizedBox(width: 5),
-          Text(dateStr,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.appColors.textMuted,
-                  fontSize: FontSize.caption)),
+          ],
         ],
       ),
     );

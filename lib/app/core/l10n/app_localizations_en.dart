@@ -3341,4 +3341,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionSucceeded => 'Done successfully';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
 }

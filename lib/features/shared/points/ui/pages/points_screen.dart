@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:alkheir_mosque/app/core/l10n/l10n_gateway.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:alkheir_mosque/ui/font_size.dart';
 import 'package:alkheir_mosque/ui/themes/theme_extension.dart';
+import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
+import 'package:alkheir_mosque/ui/widgets/geometric_pattern.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:alkheir_mosque/features/shared/students/domain/entities/student_entity.dart';
 import 'package:alkheir_mosque/features/shared/points/ui/providers/student_points_controller.dart';
 import 'package:alkheir_mosque/ui/widgets/rating_badge.dart';
@@ -19,7 +23,6 @@ class PointsScreen extends ConsumerStatefulWidget {
   final List<EvaluationRecord> evaluations;
   final int totalPoints;
   final int? studentId;
-  final bool shrinkWrap;
 
   const PointsScreen({
     super.key,
@@ -27,7 +30,6 @@ class PointsScreen extends ConsumerStatefulWidget {
     required this.evaluations,
     required this.totalPoints,
     this.studentId,
-    this.shrinkWrap = false,
   });
 
   @override
@@ -39,9 +41,6 @@ class _PointsScreenState extends ConsumerState<PointsScreen>
   late final TabController _tab;
   StudentPointsControllerProvider get _provider =>
       studentPointsControllerProvider(widget.studentId);
-  List<PointEntry> get _apiEntries =>
-      ref.watch(_provider).valueOrNull ?? const [];
-  bool get _loadingApi => ref.watch(_provider).isLoading;
 
   @override
   void initState() {
@@ -55,140 +54,124 @@ class _PointsScreenState extends ConsumerState<PointsScreen>
     super.dispose();
   }
 
-  /// النقاط الفعلية: من الـ API إن وُجدت، وإلا الـ fallback
-  List<PointRecord> get _records => _apiEntries.isNotEmpty
-      ? _apiEntries.map((e) => e.toPointRecord()).toList()
-      : widget.pointRecords;
-
-  int get _total => _apiEntries.isNotEmpty
-      ? _apiEntries.fold(0, (s, e) => s + e.points)
-      : widget.totalPoints;
-
   @override
   Widget build(BuildContext context) {
-    if (widget.shrinkWrap) {
-      return CustomScrollView(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: _PointsHero(total: _total, records: _records),
-          ),
-          SliverToBoxAdapter(
-            child: _SectionHeader(
-                label: L10nGateway.current.pointsLog,
-                icon: Icons.star_rounded,
-                color: context.appColors.gold),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (_, i) => _apiEntries.isNotEmpty
-                    ? _PointEntryTile(entry: _apiEntries[i])
-                    : _PointTile(record: _records[i]),
-                childCount: _apiEntries.isNotEmpty
-                    ? _apiEntries.length
-                    : _records.length,
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: _SectionHeader(
-                label: L10nGateway.current.assessments,
-                icon: Icons.assessment_rounded,
-                color: context.appColors.primaryLight),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (_, i) => _EvalCard(eval: widget.evaluations[i]),
-                childCount: widget.evaluations.length,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    final api = ref.watch(_provider);
+    final apiEntries = api.valueOrNull ?? const <PointEntry>[];
+    // النقاط الفعلية: من الـ API إن وُجدت، وإلا الـ fallback.
+    final records = apiEntries.isNotEmpty
+        ? apiEntries.map((e) => e.toPointRecord()).toList()
+        : widget.pointRecords;
+    final total = apiEntries.isNotEmpty
+        ? apiEntries.fold(0, (s, e) => s + e.points)
+        : widget.totalPoints;
+    // الأحدث أولًا: وليّ الأمر يسأل عن آخر تقييم قبل غيره.
+    final evaluations = [...widget.evaluations]
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final animate = !MediaQuery.disableAnimationsOf(context);
 
+    final hero = _PointsHero(total: total, records: records);
     return Column(
       children: [
-        _PointsHero(total: _total, records: _records)
-            .animate()
-            .fadeIn(duration: 500.ms)
-            .slideY(
-                begin: -0.03, end: 0, duration: 500.ms, curve: Curves.easeOut),
-        Builder(
-          builder: (context) => Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3)),
-              ],
-            ),
-            child: TabBar(
-              controller: _tab,
-              indicatorWeight: 3,
-              indicatorColor: context.appColors.brandPrimary,
-              tabs: [
-                Tab(text: L10nGateway.current.pointsLog),
-                Tab(text: L10nGateway.current.assessments),
-              ],
-            ),
-          ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
+        animate
+            ? hero.animate().fadeIn(duration: 400.ms).slideY(
+                begin: -0.03, end: 0, duration: 400.ms, curve: Curves.easeOut)
+            : hero,
+        _SegmentedTabs(
+          controller: _tab,
+          labels: [context.l10n.pointsLog, context.l10n.assessments],
         ),
         Expanded(
-          child: _loadingApi
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: () => ref.refresh(_provider.future),
-                  color: context.appColors.primaryLight,
-                  // the lists sit one level down, inside the TabBarView's PageView.
-                  notificationPredicate: (n) => n.depth == 1,
-                  child: TabBarView(
-                    controller: _tab,
-                    children: [
-                      _apiEntries.isNotEmpty
-                          ? _PointEntriesList(entries: _apiEntries)
-                          : _PointsList(records: _records),
-                      _EvaluationsList(evaluations: widget.evaluations),
-                    ],
-                  ),
-                ),
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(_provider.future),
+            color: context.appColors.primary,
+            // the lists sit one level down, inside the TabBarView's PageView.
+            notificationPredicate: (n) => n.depth == 1,
+            child: TabBarView(
+              controller: _tab,
+              children: [
+                // المؤشر فقط عند غياب أي بيانات؛ أثناء السحب للتحديث تبقى القائمة.
+                api.isLoading && apiEntries.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : apiEntries.isNotEmpty
+                        ? _PointEntriesList(entries: apiEntries)
+                        : _PointsList(records: records),
+                _EvaluationsList(evaluations: evaluations),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  const _SectionHeader(
-      {required this.label, required this.icon, required this.color});
+/// مبدّل التبويبين بشكل شريحة مقسّمة بدل الخط السفلي.
+class _SegmentedTabs extends StatelessWidget {
+  final TabController controller;
+  final List<String> labels;
+  const _SegmentedTabs({required this.controller, required this.labels});
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(
-                fontFamily: 'Dubai',
-                fontSize: FontSize.label,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onSurface,
-              )),
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: c.field,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.border),
+        ),
+        child: TabBar(
+          controller: controller,
+          dividerColor: Colors.transparent,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            color: c.primary,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          splashBorderRadius: BorderRadius.circular(10),
+          labelColor: c.onPrimary,
+          unselectedLabelColor: c.textSecondary,
+          labelStyle: context.textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+          unselectedLabelStyle: context.textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
+          tabs: [for (final l in labels) Tab(height: 40, text: l)],
+        ),
       ),
     );
   }
+}
+
+/// حالة فارغة قابلة للسحب حتى يعمل التحديث بالسحب.
+class _ScrollableEmpty extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _ScrollableEmpty({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SizedBox(
+          height: box.maxHeight,
+          child: AdminEmptyState(icon: icon, title: text),
+        ),
+      ),
+    );
+  }
+}
+
+/// تتابع ظهور قصير ومحدود حتى لا تتأخر القوائم الطويلة.
+Widget _stagger(BuildContext context, Widget child, int i) {
+  if (MediaQuery.disableAnimationsOf(context)) return child;
+  return child
+      .animate()
+      .fadeIn(delay: (math.min(i, 8) * 30).ms, duration: 250.ms)
+      .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic);
 }

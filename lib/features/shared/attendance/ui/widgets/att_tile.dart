@@ -1,134 +1,104 @@
 part of '../pages/attendance_screen.dart';
 
+/// عنوان شهر يفصل مجموعات السجلات.
+class _MonthHeader extends StatelessWidget {
+  final DateTime month;
+  const _MonthHeader({required this.month});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 16, 4, 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          DateFormat.yMMMM(AppLanguage.intlCode).format(month),
+          style: context.textTheme.titleSmall?.copyWith(
+            color: context.appColors.textSecondary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AttendanceTile extends StatelessWidget {
   final AttendanceRecord record;
   const _AttendanceTile({required this.record});
 
-  static Map<AttendanceStatus, ({String label, Color color, IconData icon})>
-      _cfg(BuildContext context) => {
-            AttendanceStatus.present: (
-              label: L10nGateway.current.present2,
-              color: context.appColors.attPresent,
-              icon: Icons.check_circle_rounded,
-            ),
-            AttendanceStatus.absent: (
-              label: L10nGateway.current.absent2,
-              color: context.appColors.attAbsent,
-              icon: Icons.cancel_rounded,
-            ),
-            AttendanceStatus.late: (
-              label: L10nGateway.current.late3,
-              color: context.appColors.attLate,
-              icon: Icons.access_time_rounded,
-            ),
-            AttendanceStatus.excused: (
-              label: L10nGateway.current.excused,
-              color: context.appColors.attExcused,
-              icon: Icons.info_rounded,
-            ),
-          };
-
   @override
   Widget build(BuildContext context) {
-    final cfg = _cfg(context)[record.status]!;
-    final dateStr =
-        DateFormat('EEEE، d MMMM', AppLanguage.intlCode).format(record.date);
-    final yearStr =
-        DateFormat('yyyy', AppLanguage.intlCode).format(record.date);
+    final c = context.appColors;
+    final t = context.textTheme;
+    final s = _statusStyle(context, record.status);
+    final ink = context.onTint(s.color);
+    final weekday = DateFormat.EEEE(AppLanguage.intlCode).format(record.date);
+    final note = record.note?.trim();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border:
-            Border.all(color: cfg.color.withValues(alpha: 0.15), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: cfg.color.withValues(alpha: 0.08),
-            blurRadius: 16,
-            spreadRadius: -2,
-            offset: const Offset(0, 5),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: c.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
+          // اليوم من الشهر — الشهر نفسه في العنوان أعلى المجموعة.
           Container(
-            width: 5,
-            height: 72,
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [cfg.color, cfg.color.withValues(alpha: 0.6)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+              color: c.field,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              DateFormat.d(AppLanguage.intlCode).format(record.date),
+              style: t.titleLarge?.copyWith(
+                color: c.textPrimary,
+                fontSize: FontSize.headline,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-              borderRadius:
-                  const BorderRadius.horizontal(right: Radius.circular(18)),
-              boxShadow: [
-                BoxShadow(
-                    color: cfg.color.withValues(alpha: 0.4), blurRadius: 6)
-              ],
             ),
-          ),
-          const SizedBox(width: 14),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: cfg.color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cfg.color.withValues(alpha: 0.25)),
-            ),
-            child: Icon(cfg.icon, color: cfg.color, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dateStr,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 3),
-                Text(record.note ?? yearStr,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: context.appColors.textSecondary)),
+                Text(weekday,
+                    style: t.titleMedium?.copyWith(
+                        color: c.textPrimary, fontWeight: FontWeight.w700)),
+                if (note != null && note.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodySmall?.copyWith(color: c.textSecondary)),
+                ],
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    cfg.color.withValues(alpha: 0.15),
-                    cfg.color.withValues(alpha: 0.08)
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: cfg.color.withValues(alpha: 0.3)),
-              ),
-              child: Text(
-                cfg.label,
-                style: TextStyle(
-                  color: cfg.color,
-                  fontSize: FontSize.caption,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Dubai',
-                ),
-              ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 10, 5),
+            decoration: BoxDecoration(
+              color: s.color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(s.icon, size: 16, color: ink),
+                const SizedBox(width: 4),
+                Text(s.label,
+                    style: t.labelMedium
+                        ?.copyWith(color: ink, fontWeight: FontWeight.w700)),
+              ],
             ),
           ),
         ],

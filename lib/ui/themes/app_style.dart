@@ -71,13 +71,13 @@ abstract final class AppPalette {
   static const info = Color(0xFF3B82F6);
   static const infoBg = Color(0x1A3B82F6);
 
-  // الحضور
-  static const attPresent = Color(0xFF22C55E);
-  static const attAbsent = Color(0xFFEF4444);
-  static const attLate = Color(0xFFF59E0B);
-  static const attExcused = Color(0xFF3B82F6);
-  static const attExcusedEarlyDep = Color(0xFF8B5CF6); // بنفسجي
-  static const attExcusedAbsence = Color(0xFF06B6D4); // سماوي
+  // الحضور — ثلاث ألوان فقط: أخضر حاضر، أصفر (ذهبي الهوية) للتأخر والأعذار، أحمر غائب
+  static const attPresent = Color(0xFF2EA043); // أخضر (successGreen)
+  static const attAbsent = Color(0xFFE53935); // أحمر (dangerRed)
+  static const attLate = goldLight;
+  static const attExcused = goldLight;
+  static const attExcusedEarlyDep = goldLight;
+  static const attExcusedAbsence = goldLight;
 
   // ─── ألوان مشتركة كانت مكتوبة يدوياً في الشاشات (توحيد التصميم) ───────────
   // الأسماء تقريبية حسب الاستخدام الغالب؛ القيم مطابقة للقيم السابقة تماماً.

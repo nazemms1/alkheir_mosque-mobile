@@ -15,6 +15,10 @@ import 'package:alkheir_mosque/features/shared/students/domain/entities/student_
 import 'package:alkheir_mosque/app/core/i18n/app_language.dart';
 import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
 import 'package:alkheir_mosque/ui/widgets/app_feedback.dart';
+import 'package:alkheir_mosque/ui/app_routes.dart';
+import 'package:alkheir_mosque/features/admin/management/ui/widgets/pickers.dart'
+    show PickerItem;
+import 'package:go_router/go_router.dart';
 
 class SupervisorStudentDetail extends ConsumerStatefulWidget {
   final int studentId;
@@ -443,17 +447,11 @@ class _EnrollmentRow extends StatelessWidget {
   });
 
   Future<void> _openRecordDialog(BuildContext context) async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => RecordMemorizationDialog(
-        enrollment: enrollment,
-        teacherId: teacherId,
-        service: service,
-      ),
-    );
-    if (saved == true) onRecorded();
+    await context.push(AppRoutes.recordMemorizationRoute,
+        extra: PickerItem(
+            id: enrollment.studentId, label: enrollment.studentName));
+    // الشاشة تسمح بتسجيل عدة صفحات دون إغلاق، فنحدّث عند الرجوع دائماً.
+    onRecorded();
   }
 
   @override

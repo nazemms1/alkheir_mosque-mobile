@@ -1019,5 +1019,7 @@
   "studentSavedEnrollmentFailed": "تم حفظ الطالب، لكن تعذّر تسجيله في الحلقة",
   "newSchool": "مدرسة جديدة",
   "chooseSchool": "اختر المدرسة",
-  "actionSucceeded": "تمت العملية بنجاح"
+  "actionSucceeded": "تمت العملية بنجاح",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور"
 }
