@@ -2,14 +2,13 @@ part of '../pages/home_screen.dart';
 
 class _QuickStatsRow extends StatelessWidget {
   final ChildData child;
-  final void Function(int) onTabChange;
-  const _QuickStatsRow({required this.child, required this.onTabChange});
+  final void Function(int) openTab;
+  const _QuickStatsRow({required this.child, required this.openTab});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SizedBox(height: 56),
         Row(
           children: [
             Expanded(
@@ -18,41 +17,17 @@ class _QuickStatsRow extends StatelessWidget {
                 label: context.l10n.attendanceLog,
                 sublabel: context.l10n.attendanceDayS(child.attendanceCount),
                 color: context.appColors.success,
-                onTap: () => onTabChange(2),
+                onTap: () => openTab(2),
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: _ActionCard(
-                icon: Icons.menu_book_rounded,
-                label: context.l10n.memorized,
-                sublabel: child.memorizationProgress.currentSurah,
-                color: context.appColors.primaryLight,
-                onTap: () => onTabChange(3),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
             Expanded(
               child: _ActionCard(
                 icon: Icons.star_rounded,
                 label: context.l10n.points,
                 sublabel: context.l10n.pointS(child.totalPoints),
                 color: context.appColors.gold,
-                onTap: () => onTabChange(4),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ActionCard(
-                icon: Icons.person_rounded,
-                label: context.l10n.studentDetails,
-                sublabel: "",
-                color: context.appColors.info,
-                onTap: () => onTabChange(1),
+                onTap: () => openTab(4),
               ),
             ),
           ],
@@ -60,6 +35,16 @@ class _QuickStatsRow extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
+            Expanded(
+              child: _ActionCard(
+                icon: Icons.person_rounded,
+                label: context.l10n.studentDetails,
+                sublabel: "",
+                color: context.appColors.info,
+                onTap: () => openTab(1),
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: _ActionCard(
                 icon: Icons.event_rounded,
@@ -67,16 +52,6 @@ class _QuickStatsRow extends StatelessWidget {
                 sublabel: context.l10n.recordsActivities,
                 color: context.appColors.primaryMid,
                 onTap: () => context.push(AppRoutes.activitiesRoute),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ActionCard(
-                icon: Icons.receipt_long_rounded,
-                label: context.l10n.invoices,
-                sublabel: context.l10n.duesPayments,
-                color: context.appColors.warning,
-                onTap: () => context.push(AppRoutes.parentInvoicesRoute),
               ),
             ),
           ],
@@ -161,7 +136,10 @@ class _ActionCardState extends State<_ActionCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // سطر واحد لكل نص كي تتساوى ارتفاعات البطاقات.
                     Text(widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.onSurface)),

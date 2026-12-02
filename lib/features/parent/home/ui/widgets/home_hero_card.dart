@@ -1,11 +1,12 @@
 part of '../pages/home_screen.dart';
 
 class _HeroCard extends StatelessWidget {
-  final ChildData child;
-  const _HeroCard({required this.child});
+  final TabContext ctx;
+  const _HeroCard({required this.ctx});
 
   @override
   Widget build(BuildContext context) {
+    final child = ctx.activeChild;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -30,10 +31,12 @@ class _HeroCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 70),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(child: _HeroContent(child: child)),
-                    _HeroAvatar(initials: child.student.avatarInitials),
+                    // أول عنصر = يمين بالعربي (RTL)
+                    // _HeroAvatar(initials: child.student.avatarInitials),
+                    // const SizedBox(width: 12),
+                    Expanded(child: _HeroContent(ctx: ctx)),
                   ],
                 ),
               ),
@@ -52,11 +55,35 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _HeroContent extends StatelessWidget {
-  final ChildData child;
-  const _HeroContent({required this.child});
+  final TabContext ctx;
+  const _HeroContent({required this.ctx});
 
   @override
   Widget build(BuildContext context) {
+    final child = ctx.activeChild;
+    final children = ctx.parentData!.children;
+    // الاسم يلتف لسطر جديد إذا ما كفّى، والسهم يلحق آخر كلمة
+    final name = Text.rich(
+      TextSpan(
+        text: context.l10n
+            .parent2(child.student.name.split(' ').take(2).join(' ')),
+        children: [
+          if (children.length > 1)
+            const WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Icon(Icons.keyboard_arrow_down_rounded,
+                  color: Colors.white, size: 28),
+            ),
+        ],
+      ),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: FontSize.headlineLarge,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'Dubai',
+        height: 1.2,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -84,18 +111,24 @@ class _HeroContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 5),
-        Text(
-          context.l10n.parent5(child.student.name.split(' ').take(2).join(' ')),
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: FontSize.headlineLarge,
-            fontWeight: FontWeight.w800,
-            fontFamily: 'Dubai',
-            height: 1.2,
+        // اسم الابن + سهم لتبديل الأبناء عند وجود أكثر من ابن
+        if (children.length < 2)
+          name
+        else
+          PopupMenuButton<int>(
+            initialValue: ctx.selectedChildIndex,
+            onSelected: ctx.onChildSelected,
+            itemBuilder: (_) => [
+              for (var i = 0; i < children.length; i++)
+                PopupMenuItem(
+                  value: i,
+                  child: Text(children[i].student.name,
+                      style: const TextStyle(fontFamily: 'Dubai')),
+                ),
+            ],
+            child: name,
           ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+
         const SizedBox(height: 10),
         Row(
           children: [

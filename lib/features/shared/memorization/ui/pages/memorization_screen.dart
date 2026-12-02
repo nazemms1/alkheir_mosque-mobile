@@ -143,7 +143,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                       crossAxisCount: 5,
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      childAspectRatio: 0.88,
+                      childAspectRatio: 0.8,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (_, i) {

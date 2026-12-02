@@ -135,6 +135,18 @@ class _MainShellState extends ConsumerState<MainShell>
     setState(() => _currentIndex = index);
   }
 
+  /// يفتح شاشة التبويب كصفحة مستقلة (push) بدل تبديل التبويب الحالي.
+  void _openTabPage(int index) {
+    final tab = _tabs[index];
+    final ctx = _tabContext;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AdminAppBar(title: tab.effectiveTitle, subtitle: tab.subtitle),
+        body: tab.builder(ctx),
+      ),
+    ));
+  }
+
   void _openAccount() {
     context.push(AppRoutes.accountRoute);
   }
@@ -303,7 +315,7 @@ class _MainShellState extends ConsumerState<MainShell>
         parentData: _data,
         selectedChildIndex: _selectedChildIndex,
         onChildSelected: _onChildSelected,
-        onTabChange: _changeTab,
+        openTab: _openTabPage,
         onRefresh: () => reloadScreenData(ref, _dashboardProvider),
       );
 
@@ -390,10 +402,6 @@ class _MainShellState extends ConsumerState<MainShell>
                   token: widget.token,
                   userName: widget.token.user?.name ?? '',
                   roleLabel: widget.token.displayRole,
-                  tabs: tabs,
-                  overflowFrom: directCount,
-                  activeIndex: safeIndex,
-                  onPageSelected: _changeTab,
                   onAccount: _openAccount,
                   onLogout: _confirmLogout,
                 ),

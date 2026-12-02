@@ -284,6 +284,11 @@ List<AppTab> tabsFor(AuthToken token) {
     family = parentTabs;
   } else if (token.isAdmin) {
     family = adminTabs;
+  } else if (token.isTrialExamSupervisor) {
+    // مشرف السبر التجريبي: الرئيسية والتسميع فقط (الملف الشخصي يضيفه MainShell).
+    return supervisorTabs
+        .where((t) => t.id == 'sup-home' || t.id == 'sup-recitation')
+        .toList();
   } else if (token.isAnyStaff) {
     family = supervisorTabs;
   } else if (ModuleAccess.hasAnyModule(token)) {

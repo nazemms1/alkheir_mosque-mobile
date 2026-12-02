@@ -4,25 +4,18 @@ import 'package:alkheir_mosque/ui/font_size.dart';
 import 'package:alkheir_mosque/ui/themes/theme_extension.dart';
 import 'package:flutter/material.dart';
 
-import 'package:alkheir_mosque/app/core/navigation/app_tab.dart';
 import 'package:alkheir_mosque/ui/themes/app_style.dart';
 import 'package:alkheir_mosque/ui/widgets/brand_logo.dart';
 import 'package:alkheir_mosque/ui/widgets/admin_ui.dart';
 import 'package:alkheir_mosque/features/shared/auth/domain/entities/auth_token.dart';
 import 'package:alkheir_mosque/features/admin/management/ui/pages/management_hub_tab.dart';
 
-/// صفحة الملف الشخصي (آخر عنصر في الشريط السفلي): الصفحات التي لا تتسع في
-/// الشريط، ثم الوحدات الإدارية مجمّعة حسب أقسامها، ثم الحساب وتسجيل الخروج.
+/// صفحة الملف الشخصي (آخر عنصر في الشريط السفلي): الوحدات الإدارية مجمّعة
+/// حسب أقسامها، ثم الحساب وتسجيل الخروج.
 class ProfilePage extends StatelessWidget {
   final AuthToken token;
   final String userName;
   final String roleLabel;
-  final List<AppTab> tabs;
-
-  /// أول تبويب يظهر هنا لأنه لا يتسع في الشريط السفلي.
-  final int overflowFrom;
-  final int activeIndex;
-  final ValueChanged<int> onPageSelected;
   final VoidCallback onAccount;
   final VoidCallback onLogout;
 
@@ -31,21 +24,12 @@ class ProfilePage extends StatelessWidget {
     required this.token,
     required this.userName,
     required this.roleLabel,
-    required this.tabs,
-    required this.overflowFrom,
-    required this.activeIndex,
-    required this.onPageSelected,
     required this.onAccount,
     required this.onLogout,
   });
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      for (var i = overflowFrom; i < tabs.length; i++)
-        // التقارير تظهر أسفل الصفحة ضمن قسم الإدارة (/shared/reports).
-        if (!tabs[i].id.endsWith('-reports')) MapEntry(i, tabs[i]),
-    ];
     final sections = managementSections(context.appColors, token, _push)
         .where((s) => s.title != L10nGateway.current.account)
         .toList();
@@ -54,18 +38,6 @@ class ProfilePage extends StatelessWidget {
       padding: kAdminPagePadding,
       children: [
         _ProfileHeader(userName: userName, roleLabel: roleLabel),
-        if (pages.isNotEmpty) ...[
-          _GroupTitle(text: context.l10n.pages3),
-          for (final page in pages)
-            _ProfileTile(
-              icon: page.value.icon,
-              iconColor: AdminTheme.accent(context),
-              title: page.value.label,
-              subtitle: page.value.subtitle,
-              selected: page.key == activeIndex,
-              onTap: () => onPageSelected(page.key),
-            ),
-        ],
         if (sections.isNotEmpty) ...[
           _GroupTitle(text: context.l10n.management),
           for (final section in sections)
@@ -229,7 +201,6 @@ class _ProfileTile extends StatelessWidget {
   final Color? iconColor;
   final String title;
   final String? subtitle;
-  final bool selected;
   final bool danger;
   final VoidCallback onTap;
 
@@ -238,7 +209,6 @@ class _ProfileTile extends StatelessWidget {
     this.iconColor,
     required this.title,
     this.subtitle,
-    this.selected = false,
     this.danger = false,
     required this.onTap,
   });
@@ -252,7 +222,7 @@ class _ProfileTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

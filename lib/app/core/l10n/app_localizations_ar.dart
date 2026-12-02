@@ -3300,4 +3300,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get actionSucceeded => 'تمت العملية بنجاح';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
 }

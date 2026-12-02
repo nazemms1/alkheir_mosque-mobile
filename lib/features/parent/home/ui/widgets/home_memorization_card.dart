@@ -238,6 +238,10 @@ class _MemCardLastSection extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 8),
+            // دلالة أن البطاقة قابلة للضغط.
+            Icon(Icons.arrow_forward_ios_rounded,
+                color: context.appColors.goldLight, size: 14),
           ],
         ),
       ],

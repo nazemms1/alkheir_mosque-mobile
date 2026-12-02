@@ -1693,5 +1693,7 @@
   "studentSavedEnrollmentFailed": "Student saved, but adding them to the group failed",
   "newSchool": "New school",
   "chooseSchool": "Choose school",
-  "actionSucceeded": "Done successfully"
+  "actionSucceeded": "Done successfully",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password"
 }

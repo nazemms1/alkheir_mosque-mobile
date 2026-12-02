@@ -113,7 +113,16 @@ List<ManagementSection> managementSections(
           subtitle: L10nGateway.current.recordTeacherAttendanceForEach,
           open: (ctx) => push(ctx, AppRoutes.teacherAttendanceRoute, extra: t),
         ),
-      if (ModuleAccess.canViewMemorization(t))
+      // مشرف السبر التجريبي: "تسجيل حفظ جديد" (صفحة التسميع) بدل الحفظ واختبارات القرآن.
+      if (t.isTrialExamSupervisor)
+        ManagementEntry(
+          icon: Icons.add_circle_outline_rounded,
+          color: c.primaryGlow,
+          title: L10nGateway.current.newMemorizationRecord,
+          subtitle: L10nGateway.current.memorizationAndReviewLogAnd,
+          open: (ctx) => push(ctx, AppRoutes.recordMemorizationRoute, extra: t),
+        ),
+      if (ModuleAccess.canViewMemorization(t) && !t.isTrialExamSupervisor)
         ManagementEntry(
           icon: Icons.menu_book_outlined,
           color: c.primaryGlow,
@@ -121,7 +130,7 @@ List<ManagementSection> managementSections(
           subtitle: L10nGateway.current.memorizationAndReviewLogAnd,
           open: (ctx) => push(ctx, AppRoutes.staffMemorizationRoute, extra: t),
         ),
-      if (ModuleAccess.canViewQuranTests(t))
+      if (ModuleAccess.canViewQuranTests(t) && !t.isTrialExamSupervisor)
         ManagementEntry(
           icon: Icons.record_voice_over_rounded,
           color: c.primaryGlow,

@@ -133,7 +133,7 @@ typedef StudentPickerArgs = ({
 /// go_router يُسقط الـ extra غير القابل لـ JSON عند إعادة بناء الـ Router
 /// (مثلاً عند تغيير اللغة)، فنرجع لجلسة المستخدم الحالية.
 AuthToken _token(BuildContext context, GoRouterState state) =>
-    state.extra as AuthToken? ??
+    (state.extra is AuthToken ? state.extra as AuthToken : null) ??
     ProviderScope.containerOf(context, listen: false).read(authSessionProvider)!;
 
 /// انتقال بالتلاشي (الدخول للتطبيق وصفحة الدخول) كما كان قبل go_router.
@@ -511,8 +511,11 @@ abstract final class AppRoutes {
         ),
         GoRoute(
           path: recordMemorizationRoute,
-          builder: (context, state) =>
-              RecordMemorizationScreen(token: _token(context, state)),
+          // extra: AuthToken، أو PickerItem لطالب محدد مسبقاً (التوكن من الجلسة).
+          builder: (context, state) => RecordMemorizationScreen(
+              token: _token(context, state),
+              initialStudent:
+                  state.extra is PickerItem ? state.extra as PickerItem : null),
         ),
         GoRoute(
           path: reportsRoute,

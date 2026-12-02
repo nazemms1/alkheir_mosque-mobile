@@ -72,7 +72,8 @@ class RatingBadge extends StatelessWidget {
     final borderColor = dark
         ? Colors.white.withValues(alpha: 0.25)
         : color.withValues(alpha: 0.3);
-    final textColor = dark ? Colors.white : color;
+    // onTint: النص الخام فوق صبغة لونه يفشل التباين (التحذير الأصفر ≈2:1).
+    final textColor = dark ? Colors.white : context.onTint(color);
 
     return Container(
       padding: EdgeInsets.symmetric(

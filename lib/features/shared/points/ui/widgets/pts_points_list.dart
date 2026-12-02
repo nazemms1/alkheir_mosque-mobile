@@ -8,16 +8,31 @@ class _PointsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (records.isEmpty) {
-      return const Center(
-        child: _EmptyPoints(),
-      );
+      return _ScrollableEmpty(
+          icon: Icons.star_border_rounded, text: context.l10n.noPointsYet);
     }
     return ListView.builder(
       physics:
           const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       itemCount: records.length,
-      itemBuilder: (_, i) => _PointTile(record: records[i]),
+      itemBuilder: (context, i) {
+        final r = records[i];
+        final color =
+            r.isBonus ? context.appColors.gold : context.appColors.primaryLight;
+        return _stagger(
+          context,
+          _PointRow(
+            icon: r.isBonus ? Icons.card_giftcard_rounded : Icons.star_rounded,
+            color: color,
+            title: r.reason,
+            date: r.date,
+            tag: r.isBonus ? context.l10n.bonus : context.l10n.save,
+            points: r.points,
+          ),
+          i,
+        );
+      },
     );
   }
 }
@@ -30,130 +45,120 @@ class _PointEntriesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const Center(child: _EmptyPoints());
+      return _ScrollableEmpty(
+          icon: Icons.star_border_rounded, text: context.l10n.noPointsYet);
     }
+    final c = context.appColors;
+    final l = context.l10n;
+    final styles = {
+      'memorization': (c.primaryLight, l.save, Icons.menu_book_rounded),
+      'assessment': (c.info, l.evaluation, Icons.quiz_rounded),
+      'system': (c.success, l.system2, Icons.check_circle_rounded),
+      'manual': (c.gold, l.manual, Icons.card_giftcard_rounded),
+    };
     return ListView.builder(
       physics:
           const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       itemCount: entries.length,
-      itemBuilder: (_, i) => _PointEntryTile(entry: entries[i])
-          .animate()
-          .fadeIn(delay: (i * 40).ms, duration: 350.ms)
-          .slideX(begin: 0.04, end: 0, delay: (i * 40).ms),
+      itemBuilder: (context, i) {
+        final e = entries[i];
+        final s = styles[e.pointTypeCategory] ??
+            (c.gold, e.pointTypeName, Icons.star_rounded);
+        return _stagger(
+          context,
+          _PointRow(
+            icon: s.$3,
+            color: s.$1,
+            title: e.notes ?? e.pointTypeName,
+            date: e.enteredAt,
+            tag: s.$2,
+            extra: e.policyName,
+            points: e.points,
+          ),
+          i,
+        );
+      },
     );
   }
 }
 
-class _EmptyPoints extends StatelessWidget {
-  const _EmptyPoints();
+/// صف نقطة واحد — مشترك بين مصدري البيانات.
+class _PointRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final DateTime date;
+  final String tag;
+  final String? extra;
+  final int points;
+  const _PointRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.date,
+    required this.tag,
+    required this.points,
+    this.extra,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.star_border_rounded,
-            size: 48,
-            color:
-                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2)),
-        const SizedBox(height: 12),
-        Text(context.l10n.noPointsYet,
-            style: TextStyle(
-                fontFamily: 'Dubai',
-                fontSize: FontSize.body,
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4))),
-      ],
-    );
-  }
-}
-
-class _PointTile extends StatelessWidget {
-  final PointRecord record;
-  const _PointTile({required this.record});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = record.isBonus
-        ? context.appColors.gold
-        : context.appColors.primaryLight;
-    final dateStr =
-        DateFormat('d MMM yyyy', AppLanguage.intlCode).format(record.date);
+    final c = context.appColors;
+    final t = context.textTheme;
+    final ink = context.onTint(color);
+    final dateStr = DateFormat('d MMM yyyy', AppLanguage.intlCode).format(date);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: c.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2)),
-        ],
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
           Container(
-            width: 5,
-            height: 70,
-            decoration: BoxDecoration(
-              gradient: record.isBonus
-                  ? context.appColors.gradientGold
-                  : context.appColors.gradientPrimary,
-              borderRadius:
-                  const BorderRadius.horizontal(right: Radius.circular(16)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              record.isBonus ? Icons.card_giftcard_rounded : Icons.star_rounded,
-              color: color,
-              size: 22,
-            ),
+            child: Icon(icon, color: ink, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(record.reason,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                Text(title,
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 3),
+                    overflow: TextOverflow.ellipsis,
+                    style: t.titleSmall?.copyWith(
+                        color: c.textPrimary, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(dateStr, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.1),
+                        color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
+                      child: Text(tag,
+                          style: t.labelSmall?.copyWith(
+                              color: ink, fontWeight: FontWeight.w700)),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
                       child: Text(
-                        record.isBonus ? context.l10n.bonus : context.l10n.save,
-                        style: TextStyle(
-                            color: color,
-                            fontSize: FontSize.caption,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Dubai'),
+                        extra == null ? dateStr : '$dateStr · $extra',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: c.textSecondary),
                       ),
                     ),
                   ],
@@ -161,180 +166,15 @@ class _PointTile extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: ShaderMask(
-              shaderCallback: (b) => (record.isBonus
-                      ? context.appColors.gradientGold
-                      : context.appColors.gradientPrimary)
-                  .createShader(b),
-              child: Text(
-                '+${record.points}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: FontSize.headline,
-                  fontWeight: FontWeight.w900,
-                  fontFamily: 'Dubai',
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── PointEntry Tile (بيانات حقيقية من الـ API) ───────────────────────────────
-class _PointEntryTile extends StatelessWidget {
-  final PointEntry entry;
-  const _PointEntryTile({required this.entry});
-
-  static Map<String, Color> _categoryColors(BuildContext context) => {
-        'memorization': context.appColors.primaryLight,
-        'assessment': context.appColors.info,
-        'system': context.appColors.success,
-        'manual': context.appColors.gold,
-      };
-
-  static final _categoryLabels = {
-    'memorization': L10nGateway.current.save,
-    'assessment': L10nGateway.current.evaluation,
-    'system': L10nGateway.current.system2,
-    'manual': L10nGateway.current.manual,
-  };
-
-  static const _categoryIcons = {
-    'memorization': Icons.menu_book_rounded,
-    'assessment': Icons.quiz_rounded,
-    'system': Icons.check_circle_rounded,
-    'manual': Icons.card_giftcard_rounded,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _categoryColors(context)[entry.pointTypeCategory] ??
-        context.appColors.gold;
-    final label =
-        _categoryLabels[entry.pointTypeCategory] ?? entry.pointTypeName;
-    final icon = _categoryIcons[entry.pointTypeCategory] ?? Icons.star_rounded;
-    final gradient = entry.isBonus
-        ? context.appColors.gradientGold
-        : context.appColors.gradientPrimary;
-    final dateStr =
-        DateFormat('d MMM yyyy', AppLanguage.intlCode).format(entry.enteredAt);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2)),
-        ],
-      ),
-      child: Row(
-        children: [
-          // شريط اللون الجانبي
-          Container(
-            width: 5,
-            height: 72,
-            decoration: BoxDecoration(
-              gradient: gradient,
-              borderRadius:
-                  const BorderRadius.horizontal(right: Radius.circular(16)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          // أيقونة التصنيف
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: color, size: 22),
-          ),
-          const SizedBox(width: 12),
-          // المحتوى
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.notes ?? entry.pointTypeName,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(dateStr,
-                          style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                              color: color,
-                              fontSize: FontSize.caption,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Dubai'),
-                        ),
-                      ),
-                      if (entry.policyName != null) ...[
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            entry.policyName!,
-                            style: TextStyle(
-                                fontSize: FontSize.caption,
-                                fontFamily: 'Dubai',
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.4)),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // عدد النقاط
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: ShaderMask(
-              shaderCallback: (b) => gradient.createShader(b),
-              child: Text(
-                '+${entry.points}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: FontSize.headline,
-                  fontWeight: FontWeight.w900,
-                  fontFamily: 'Dubai',
-                ),
-              ),
+          const SizedBox(width: 8),
+          Text(
+            points >= 0 ? '+$points' : '$points',
+            textDirection: TextDirection.ltr,
+            style: t.titleLarge?.copyWith(
+              color: points >= 0 ? ink : context.onTint(c.error),
+              fontSize: FontSize.headline,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

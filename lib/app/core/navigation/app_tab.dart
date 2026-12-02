@@ -12,8 +12,8 @@ class TabContext {
   final int selectedChildIndex;
   final ValueChanged<int> onChildSelected;
 
-  /// الانتقال إلى تبويب آخر بموقعه في الشريط السفلي.
-  final ValueChanged<int> onTabChange;
+  /// فتح صفحة تبويب آخر (بموقعه في الشريط السفلي) كصفحة مدفوعة فوق الحالية.
+  final ValueChanged<int> openTab;
 
   /// إعادة تحميل لوحة ولي الأمر/الطالب (السحب للتحديث).
   final Future<void> Function() onRefresh;
@@ -23,7 +23,7 @@ class TabContext {
     this.parentData,
     this.selectedChildIndex = 0,
     this.onChildSelected = _noop,
-    this.onTabChange = _noop,
+    this.openTab = _noop,
     this.onRefresh = _noRefresh,
   });
 
